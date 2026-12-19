@@ -53,7 +53,7 @@ public class OpenMeteoSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General };
+        = new[] { SearchCategory.Web };
 
     /// <inheritdoc />
     public override bool SupportsPaging => false;
@@ -206,7 +206,7 @@ public class OpenMeteoSearchEngine : SearchEngineBase
                     Title = $"Weather in {locationStr}",
                     Content = content,
                     Engine = Name,
-                    Category = SearchCategory.General,
+                    Category = SearchCategory.Web,
                 }
             });
         }

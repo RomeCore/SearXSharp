@@ -21,7 +21,7 @@ public partial class GeizhalsSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.Web };
+        = new[] { SearchCategory.Web };
 
     public override bool SupportsPaging => true;
     public override bool SupportsTimeRange => false;
@@ -148,7 +148,7 @@ public partial class GeizhalsSearchEngine : SearchEngineBase
                         Metadata = metadata,
                         Source = priceText,
                         Engine = Name,
-                        Category = SearchCategory.General,
+                        Category = SearchCategory.Web,
                     });
                 }
                 catch { }

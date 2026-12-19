@@ -22,7 +22,7 @@ public class QwantSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.Web, SearchCategory.News, SearchCategory.Images, SearchCategory.Videos };
+        = new[] { SearchCategory.Web, SearchCategory.News, SearchCategory.Images, SearchCategory.Videos };
 
     /// <inheritdoc />
     public override bool SupportsPaging => true;
@@ -40,9 +40,13 @@ public class QwantSearchEngine : SearchEngineBase
     public override double Timeout => 10.0;
 
     /// <summary>
-    /// The Qwant category to search: "web-lite", "web", "news", "images", "videos".
+    /// The Qwant category to search: "web", "news", "images", "videos" (or "web-lite").
     /// </summary>
-    public string QwantCategory { get; set; } = "web-lite";
+    public string QwantCategory { get; set; } = "web";
+
+    private const string _testGroupValue = "50";
+
+    private static string? _dataDomeCookie;
 
     public QwantSearchEngine() : base() { }
     public QwantSearchEngine(ILogger logger) : base(logger) { }
@@ -147,27 +151,70 @@ public class QwantSearchEngine : SearchEngineBase
 
     private async Task<SearchResultList> SearchApiAsync(SearchQuery query, string category, CancellationToken ct)
     {
+        var resultsPerPage = category == "images" ? 50 : 10;
         var args = new Dictionary<string, string>
         {
+            ["t"] = category,
             ["q"] = query.Query,
-            ["count"] = (category == "images" ? "50" : "10"),
-            ["locale"] = "en_US",
+            ["count"] = resultsPerPage.ToString(),
+            ["locale"] = GetLocale(query.Language),
+            ["offset"] = ((query.Page - 1) * resultsPerPage).ToString(),
+            ["tgp"] = _testGroupValue,
+            ["device"] = "desktop",
             ["safesearch"] = ((int)query.SafeSearch).ToString(),
-            ["offset"] = ((query.Page - 1) * (category == "images" ? 50 : 10)).ToString(),
         };
 
         var url = _apiUrl + category + "?" + string.Join("&", args.Select(kv =>
             $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}"));
 
         using var request = CreateGetRequest(url);
+        request.Headers.TryAddWithoutValidation("Accept", "application/json, text/plain, */*");
+        request.Headers.TryAddWithoutValidation("Origin", "https://www.qwant.com");
+        request.Headers.TryAddWithoutValidation("Referer", "https://www.qwant.com/");
+        request.Headers.TryAddWithoutValidation("Sec-Fetch-Site", "same-site");
+        request.Headers.TryAddWithoutValidation("Sec-Fetch-Mode", "cors");
+        request.Headers.TryAddWithoutValidation("Sec-Fetch-Dest", "empty");
+        request.Headers.TryAddWithoutValidation("Connection", "keep-alive");
+
+        if (_dataDomeCookie != null)
+            request.Headers.TryAddWithoutValidation("Cookie", $"datadome={_dataDomeCookie}");
+
         var response = await SendRequestAsync(request, ct);
-        response.EnsureSuccessStatusCode();
+        RememberDataDomeCookie(response);
 
         var json = await response.Content.ReadAsStringAsync(ct);
-        return ParseApiResults(json, category);
+        return ParseApiResults(json, category, response.StatusCode);
     }
 
-    private SearchResultList ParseApiResults(string json, string category)
+    /// <summary>
+    /// Remembers the datadome cookie Qwant sets; the API expects it on the next request.
+    /// </summary>
+    private static void RememberDataDomeCookie(HttpResponseMessage response)
+    {
+        if (!response.Headers.TryGetValues("Set-Cookie", out var setCookies))
+            return;
+
+        foreach (var setCookie in setCookies)
+        {
+            if (!setCookie.StartsWith("datadome=", StringComparison.Ordinal))
+                continue;
+            var value = setCookie["datadome=".Length..].Split(';')[0];
+            if (!string.IsNullOrEmpty(value))
+                _dataDomeCookie = value;
+        }
+    }
+
+    /// <summary>
+    /// Converts a locale like "en-US" into Qwant's "en_US" form.
+    /// </summary>
+    private static string GetLocale(string? language)
+    {
+        if (string.IsNullOrEmpty(language) || language == "auto")
+            return "en_US";
+        return language.Replace('-', '_');
+    }
+
+    private SearchResultList ParseApiResults(string json, string category, System.Net.HttpStatusCode statusCode)
     {
         var results = new List<SearchResult>();
 
@@ -175,6 +222,39 @@ public class QwantSearchEngine : SearchEngineBase
         {
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
+
+            // check for an API error (see SearXNG's qwant.py response())
+            var status = root.TryGetProperty("status", out var statusEl) ? statusEl.GetString() : null;
+            if (status != "success")
+            {
+                var dataEl = root.TryGetProperty("data", out var d) ? d : default;
+                int? errorCode = null;
+                if (dataEl.ValueKind == JsonValueKind.Object
+                    && dataEl.TryGetProperty("error_code", out var codeEl)
+                    && codeEl.ValueKind == JsonValueKind.Number)
+                {
+                    errorCode = codeEl.GetInt32();
+                }
+
+                if (errorCode == 24)
+                {
+                    _logger.Warning("{Engine}: Too many requests", Name);
+                    return CreateErrorResult("too_many_requests", suspended: true);
+                }
+                if (root.TryGetProperty("url", out var urlEl) && urlEl.ValueKind != JsonValueKind.Null)
+                {
+                    _logger.Warning("{Engine}: CAPTCHA detected", Name);
+                    return CreateErrorResult("captcha", suspended: true);
+                }
+                if (statusCode == System.Net.HttpStatusCode.Forbidden)
+                {
+                    _logger.Warning("{Engine}: Access denied", Name);
+                    return CreateErrorResult("access_denied", suspended: true);
+                }
+
+                _logger.Warning("{Engine}: API error {ErrorCode}", Name, errorCode);
+                return CreateErrorResult($"api_error_{errorCode}");
+            }
 
             if (!root.TryGetProperty("data", out var data))
                 return CreateResultList(results);

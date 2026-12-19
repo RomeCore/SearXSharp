@@ -21,7 +21,7 @@ public class AnnasArchiveSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.Files, SearchCategory.General };
+        = new[] { SearchCategory.Files };
 
     /// <inheritdoc />
     public override bool SupportsPaging => true;

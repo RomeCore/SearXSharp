@@ -20,7 +20,7 @@ public class DudenSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General };
+        = new[] { SearchCategory.Web };
 
     /// <inheritdoc />
     public override bool SupportsPaging => true;

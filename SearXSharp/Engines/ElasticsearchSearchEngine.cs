@@ -38,7 +38,7 @@ public class ElasticsearchSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.IT };
+        = new[] { SearchCategory.IT };
 
     /// <inheritdoc />
     public override bool SupportsPaging => true;

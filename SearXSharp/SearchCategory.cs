@@ -7,12 +7,13 @@ namespace SearXSharp;
 public enum SearchCategory
 {
     /// <summary>
-    /// General web search (catch-all category).
+    /// Selects every registered engine when used in a query.
+    /// Engines must not declare it in their supported categories.
     /// </summary>
-    General,
+    All,
 
     /// <summary>
-    /// Web pages (default for most engines).
+    /// General web search; the default category for a query.
     /// </summary>
     Web,
 

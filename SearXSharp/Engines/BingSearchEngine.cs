@@ -31,19 +31,25 @@ public class BingSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.Web, SearchCategory.News };
+        = new[] { SearchCategory.Web, SearchCategory.News };
 
     /// <inheritdoc />
-    public override bool SupportsPaging => true;
+    /// <remarks>
+    /// Paging is not supported: the HTML endpoint depends on JavaScript for the next page.
+    /// </remarks>
+    public override bool SupportsPaging => false;
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Time range filtering is not supported by the HTML endpoint.
+    /// </remarks>
     public override bool SupportsTimeRange => false;
 
     /// <inheritdoc />
     public override bool SupportsSafeSearch => true;
 
     /// <inheritdoc />
-    public override int MaxPages => 10;
+    public override int MaxPages => 1;
 
     /// <inheritdoc />
     public override double Timeout => 10.0;
@@ -92,14 +98,12 @@ public class BingSearchEngine : SearchEngineBase
     /// </summary>
     private async Task<SearchResultList> SearchWebAsync(SearchQuery query, CancellationToken ct)
     {
-        var start = (query.Page - 1) * 10;
-
         var parameters = new Dictionary<string, string>
         {
             ["q"] = query.Query,
             ["adlt"] = _safeSearchMap.GetValueOrDefault(query.SafeSearch, "off"),
-            ["first"] = start.ToString(),
         };
+        AddLocaleParams(parameters, query.Language);
 
         var url = _baseUrl + "?" + string.Join("&", parameters.Select(p =>
             $"{HttpUtility.UrlEncode(p.Key)}={HttpUtility.UrlEncode(p.Value)}"));
@@ -113,6 +117,29 @@ public class BingSearchEngine : SearchEngineBase
 
         _logger.Debug("{Engine}: Parsed {Count} web results", Name, results.Count);
         return CreateResultList(results);
+    }
+
+    /// <summary>
+    /// Adds the locale parameters: <c>setlang</c> for the language and <c>cc</c> for the country;
+    /// Bing returns junk for the us/cn/ru country codes, so those are skipped.
+    /// Based on SearXNG's <c>bing.py request()</c>.
+    /// </summary>
+    private static void AddLocaleParams(Dictionary<string, string> parameters, string? language)
+    {
+        if (string.IsNullOrEmpty(language) || language == "auto")
+            return;
+
+        var parts = language.Split('-');
+        var lang = parts[0].ToLowerInvariant();
+        if (!string.IsNullOrEmpty(lang))
+            parameters["setlang"] = lang;
+
+        if (parts.Length > 1)
+        {
+            var cc = parts[1].ToLowerInvariant();
+            if (cc is not ("us" or "cn" or "ru"))
+                parameters["cc"] = cc;
+        }
     }
 
     /// <summary>
@@ -130,6 +157,20 @@ public class BingSearchEngine : SearchEngineBase
             ["SFX"] = page.ToString(),
             ["form"] = "PTFTNR",
         };
+
+        // Bing News takes the market as mkt (e.g. "en-US").
+        if (!string.IsNullOrEmpty(query.Language) && query.Language != "auto" && query.Language.Contains('-'))
+            parameters["mkt"] = query.Language;
+
+        if (query.TimeRange.HasValue)
+        {
+            parameters["qft"] = query.TimeRange.Value switch
+            {
+                TimeRange.Day => "interval=\"4\"",
+                TimeRange.Week => "interval=\"7\"",
+                _ => "interval=\"9\"",
+            };
+        }
 
         var url = _newsBaseUrl + "?" + string.Join("&", parameters.Select(p =>
             $"{HttpUtility.UrlEncode(p.Key)}={HttpUtility.UrlEncode(p.Value)}"));
@@ -162,7 +203,7 @@ public class BingSearchEngine : SearchEngineBase
             // Bing results are in <li class="b_algo"> inside <ol id="b_results">
             var items = document.QuerySelectorAll("ol#b_results > li.b_algo");
 
-            var position = (1 - 1) * 10 + 1; // Start position based on page
+            var position = 1;
             foreach (var item in items)
             {
                 try
@@ -213,11 +254,16 @@ public class BingSearchEngine : SearchEngineBase
         // Decode Bing's redirect URL (/ck/a?u=a1base64encodedurl)
         var url = DecodeBingUrl(href);
 
+        // Remove decorative icons that Bing injects into <p> elements (<span class="algoSlug_icon">)
+        foreach (var icon in item.QuerySelectorAll("p span.algoSlug_icon").ToArray())
+        {
+            icon.Remove();
+        }
+
         // Extract content from <p> elements
         var contentElements = item.QuerySelectorAll("p");
         var content = string.Join(" ", contentElements.Select(p => p.TextContent.Trim())).Trim();
 
-        // Remove decorative icons that Bing injects (like <span class="algoSlug_icon">)
         content = System.Text.RegularExpressions.Regex.Replace(content, @"\s+", " ").Trim();
 
         return new SearchResult
@@ -252,8 +298,8 @@ public class BingSearchEngine : SearchEngineBase
 
             if (uValue.StartsWith("a1"))
             {
-                var encoded = uValue[2..];
-                // Add base64 padding if needed
+                // The value is base64url without padding
+                var encoded = uValue[2..].Replace('-', '+').Replace('_', '/');
                 encoded += new string('=', (4 - encoded.Length % 4) % 4);
                 var bytes = Convert.FromBase64String(encoded);
                 return System.Text.Encoding.UTF8.GetString(bytes);

@@ -69,7 +69,7 @@ public static class SearchEngines
     public static ISearchEngine Wikipedia(ILogger? logger = null)
         => logger is null ? new WikipediaSearchEngine() : new WikipediaSearchEngine(logger);
 
-    // ─── General (22 engines) ───
+    // ─── Web (23 engines) ───
     public static ISearchEngine Ask(ILogger? logger = null)
         => logger is null ? new AskSearchEngine() : new AskSearchEngine(logger);
     public static ISearchEngine Baidu(ILogger? logger = null)
@@ -281,7 +281,7 @@ public static class SearchEngines
             .Concat(AppsEngines(logger))
             .Concat(ITEngines(logger))
             .Concat(ScienceEngines(logger))
-            .Concat(GeneralEngines(logger))
+            .Concat(WebEngines(logger))
             .Concat(MusicEngines(logger))
             .Concat(VideosEngines(logger))
             .Concat(ImagesEngines(logger))
@@ -338,7 +338,7 @@ public static class SearchEngines
         yield return WolframAlpha(logger);
     }
 
-    public static IEnumerable<ISearchEngine> GeneralEngines(ILogger? logger = null)
+    public static IEnumerable<ISearchEngine> WebEngines(ILogger? logger = null)
     {
         yield return Ask(logger);
         yield return Baidu(logger);

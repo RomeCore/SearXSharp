@@ -21,7 +21,7 @@ public class FyydSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.Music, SearchCategory.General };
+        = new[] { SearchCategory.Music };
 
     public override bool SupportsPaging => true;
     public override bool SupportsTimeRange => false;

@@ -28,7 +28,7 @@ public class SearxSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.Web, SearchCategory.Images,
+        = new[] { SearchCategory.Web, SearchCategory.Images,
                   SearchCategory.Videos, SearchCategory.News, SearchCategory.Science,
                   SearchCategory.IT, SearchCategory.SocialMedia };
 
@@ -87,7 +87,7 @@ public class SearxSearchEngine : SearchEngineBase
 
             formData["category"] = query.Category switch
             {
-                SearchCategory.General => "general",
+                SearchCategory.All => "general",
                 SearchCategory.Web => "general",
                 SearchCategory.Images => "images",
                 SearchCategory.Videos => "videos",

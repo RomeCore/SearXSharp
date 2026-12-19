@@ -19,7 +19,7 @@ public partial class WordnikSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.Web };
+        = new[] { SearchCategory.Web };
 
     /// <inheritdoc />
     public override bool SupportsPaging => false;
@@ -96,7 +96,7 @@ public partial class WordnikSearchEngine : SearchEngineBase
                         Content = content,
                         Source = sourceName,
                         Engine = Name,
-                        Category = SearchCategory.General,
+                        Category = SearchCategory.Web,
                     });
                 }
             }

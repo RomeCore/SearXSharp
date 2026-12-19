@@ -1,5 +1,8 @@
 using AngleSharp;
 using SearXSharp.Models;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
 namespace SearXSharp.Engines;
 
@@ -12,6 +15,9 @@ public class MojeekSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://www.mojeek.com";
 
+    private static string? _chllgToken;
+    private static DateTime _chllgExpiry = DateTime.MinValue;
+
     /// <inheritdoc />
     public override string Name => "mojeek";
 
@@ -20,7 +26,7 @@ public class MojeekSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.Web, SearchCategory.Images, SearchCategory.News };
+        = new[] { SearchCategory.Web, SearchCategory.Images, SearchCategory.News };
 
     /// <inheritdoc />
     public override bool SupportsPaging => true;
@@ -86,6 +92,25 @@ public class MojeekSearchEngine : SearchEngineBase
                 $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}"));
 
             using var request = CreateGetRequest(url);
+
+            // Mojeek takes the language and region from the lb / arc cookies and requires
+            // the chllg cookie obtained by solving the Altcha challenge.
+            var cookieParts = new List<string>();
+            if (!string.IsNullOrEmpty(query.Language) && query.Language != "auto")
+            {
+                var parts = query.Language.Split('-');
+                cookieParts.Add($"lb={parts[0].ToLowerInvariant()}");
+                if (parts.Length > 1)
+                    cookieParts.Add($"arc={parts[1].ToLowerInvariant()}");
+            }
+
+            var chllg = await GetCaptchaTokenAsync(ct);
+            if (chllg != null)
+                cookieParts.Add($"chllg={chllg}");
+
+            if (cookieParts.Count > 0)
+                request.Headers.TryAddWithoutValidation("Cookie", string.Join("; ", cookieParts));
+
             var response = await SendRequestAsync(request, ct);
             response.EnsureSuccessStatusCode();
 
@@ -246,5 +271,101 @@ public class MojeekSearchEngine : SearchEngineBase
         }
 
         return CreateResultList(results);
+    }
+
+    /// <summary>
+    /// Obtains the Altcha CAPTCHA auth token (the chllg cookie): fetches the challenge,
+    /// solves the PBKDF2 proof-of-work and passes the solution back.
+    /// Based on SearXNG's <c>mojeek.py _captcha_token()</c> and <c>solve_altcha()</c>.
+    /// </summary>
+    private async Task<string?> GetCaptchaTokenAsync(CancellationToken ct)
+    {
+        if (_chllgToken != null && DateTime.UtcNow < _chllgExpiry)
+            return _chllgToken;
+
+        try
+        {
+            using var challengeRequest = CreateGetRequest(_baseUrl + "/captcha/challenge");
+            challengeRequest.Headers.TryAddWithoutValidation("Accept", "application/json");
+            using var challengeResponse = await SendRequestAsync(challengeRequest, ct);
+            challengeResponse.EnsureSuccessStatusCode();
+            var json = await challengeResponse.Content.ReadAsStringAsync(ct);
+
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            var parameters = root.GetProperty("parameters");
+            var algorithm = parameters.GetProperty("algorithm").GetString() ?? "";
+            if (!algorithm.EndsWith("SHA-256", StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            var cost = parameters.GetProperty("cost").GetInt32();
+            var keyLength = parameters.GetProperty("keyLength").GetInt32();
+            var keyPrefix = parameters.GetProperty("keyPrefix").GetString() ?? "";
+            var nonce = Convert.FromHexString(parameters.GetProperty("nonce").GetString() ?? "");
+            var salt = Convert.FromHexString(parameters.GetProperty("salt").GetString() ?? "");
+
+            string? derivedKey = null;
+            var counter = 0;
+            for (; counter < 1000; counter++)
+            {
+                // nonce + counter as a big-endian 32-bit integer
+                var secret = new byte[nonce.Length + 4];
+                Buffer.BlockCopy(nonce, 0, secret, 0, nonce.Length);
+                secret[^4] = (byte)(counter >> 24);
+                secret[^3] = (byte)(counter >> 16);
+                secret[^2] = (byte)(counter >> 8);
+                secret[^1] = (byte)counter;
+
+                var key = Rfc2898DeriveBytes.Pbkdf2(secret, salt, cost, HashAlgorithmName.SHA256, keyLength);
+                var hex = Convert.ToHexString(key).ToLowerInvariant();
+                if (hex.StartsWith(keyPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    derivedKey = hex;
+                    break;
+                }
+            }
+
+            if (derivedKey == null)
+                return null;
+
+            var solution = JsonSerializer.Serialize(new
+            {
+                challenge = root,
+                solution = new { counter, derivedKey, time = Random.Shared.Next(100, 200) },
+            });
+            var solutionEncoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(solution));
+
+            using var verifyContent = new MultipartFormDataContent();
+            verifyContent.Add(new StringContent(solutionEncoded), "altcha");
+            using var verifyRequest = new HttpRequestMessage(HttpMethod.Post, _baseUrl + "/captcha/verify")
+            {
+                Content = verifyContent,
+            };
+            using var verifyResponse = await _httpClient.SendAsync(verifyRequest, ct);
+
+            string? token = null;
+            if (verifyResponse.Headers.TryGetValues("Set-Cookie", out var setCookies))
+            {
+                foreach (var setCookie in setCookies)
+                {
+                    if (!setCookie.StartsWith("chllg=", StringComparison.Ordinal))
+                        continue;
+                    token = setCookie["chllg=".Length..].Split(';')[0];
+                }
+            }
+
+            if (token != null)
+            {
+                _chllgToken = token;
+                _chllgExpiry = DateTime.UtcNow.AddHours(1);
+            }
+
+            return token;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "{Engine}: Failed to obtain the Altcha captcha token", Name);
+            return null;
+        }
     }
 }

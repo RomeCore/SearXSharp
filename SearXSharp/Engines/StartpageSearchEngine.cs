@@ -1,5 +1,8 @@
 using SearXSharp.Models;
+using System.Globalization;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -32,7 +35,7 @@ public partial class StartpageSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.Web, SearchCategory.News, SearchCategory.Images };
+        = new[] { SearchCategory.Web, SearchCategory.News, SearchCategory.Images };
 
     /// <inheritdoc />
     public override bool SupportsPaging => true;
@@ -62,16 +65,18 @@ public partial class StartpageSearchEngine : SearchEngineBase
         [TimeRange.Year] = "y",
     };
 
-    // Maps SearXNG SafeSearchLevel -> Startpage disable_family_filter cookie value.
-    // Based on SearXNG's safesearch_dict = {0: "1", 1: "0", 2: "0"}.
-    // Startpage's "disable_family_filter": "1" means filter is OFF (allow explicit),
-    // "0" means filter is ON (block explicit).
+    // Maps SearXNG SafeSearchLevel -> Startpage's safesearch value (qadf form field and filter cookie).
+    // Based on SearXNG's safesearch_dict = {0: "none", 1: "moderate", 2: "heavy"}.
     private static readonly Dictionary<SafeSearchLevel, string> _safeSearchMap = new()
     {
-        [SafeSearchLevel.None] = "1",     // None  (0) -> disable filter (= "1", allow everything)
-        [SafeSearchLevel.Moderate] = "0", // Mod   (1) -> enable filter (= "0")
-        [SafeSearchLevel.Strict] = "0",   // Strict(2) -> enable filter (= "0")
+        [SafeSearchLevel.None] = "none",
+        [SafeSearchLevel.Moderate] = "moderate",
+        [SafeSearchLevel.Strict] = "heavy",
     };
+
+    private static string? _spchalAuth;
+    private static DateTime _spchalAuthFetched = DateTime.MinValue;
+    private static readonly TimeSpan _spchalAuthCacheDuration = TimeSpan.FromMinutes(4);
 
     public StartpageSearchEngine() : base() { }
     public StartpageSearchEngine(ILogger logger) : base(logger) { }
@@ -124,35 +129,36 @@ public partial class StartpageSearchEngine : SearchEngineBase
             var lang = string.IsNullOrEmpty(query.Language) || query.Language == "auto"
                 ? "en"
                 : query.Language;
+            var region = GetRegion(query.Language);
+            var safeSearch = _safeSearchMap.GetValueOrDefault(query.SafeSearch, "none");
 
-            // Build form data
+            // Build form data (SearXNG's startpage.py request())
             var formData = new Dictionary<string, string>
             {
                 ["query"] = query.Query,
                 ["cat"] = StartpageCategory,
                 ["t"] = "device",
                 ["sc"] = scCode,
-                ["abp"] = "1",
                 ["abd"] = "1",
                 ["abe"] = "1",
+                ["qsr"] = "all",
+                ["qadf"] = safeSearch,
                 ["language"] = lang,
                 ["lui"] = lang,
+                ["segment"] = "startpage.udog",
             };
 
             if (query.TimeRange.HasValue && _timeRangeMap.TryGetValue(query.TimeRange.Value, out var tr))
                 formData["with_date"] = tr;
 
             if (query.Page > 1)
-            {
                 formData["page"] = query.Page.ToString();
-                formData["segment"] = "startpage.udog";
-            }
 
             // Build cookie with language/region support
             var cookieParts = new List<string>
             {
                 "date_timeEEEworld",
-                $"disable_family_filterEEE{_safeSearchMap.GetValueOrDefault(query.SafeSearch, "1")}",
+                $"disable_family_filterEEE{safeSearch}",
                 "disable_open_in_new_windowEEE0",
                 "enable_post_methodEEE1",
                 "enable_proxy_safety_suggestEEE1",
@@ -164,14 +170,14 @@ public partial class StartpageSearchEngine : SearchEngineBase
                 "wt_unitEEEcelsius",
                 $"languageEEE{lang}",
                 $"language_uiEEE{lang}",
-                $"search_results_regionEEEen-US",
+                $"search_results_regionEEE{region}",
             };
             var cookieValue = "N1N" + string.Join("N1N", cookieParts);
 
             using var request = CreatePostRequest(_searchUrl, formData);
             request.Headers.TryAddWithoutValidation("Origin", _baseUrl);
             request.Headers.TryAddWithoutValidation("Referer", _baseUrl + "/");
-            request.Headers.TryAddWithoutValidation("Cookie", $"preferences={Uri.EscapeDataString(cookieValue)}");
+            request.Headers.TryAddWithoutValidation("Cookie", BuildCookieHeader(cookieValue));
 
             var response = await SendRequestAsync(request, ct);
 
@@ -181,16 +187,19 @@ public partial class StartpageSearchEngine : SearchEngineBase
                 || response.StatusCode == HttpStatusCode.RedirectMethod)
             {
                 var location = response.Headers.Location?.ToString() ?? "";
-                if (location.Contains("/sp/captcha", StringComparison.OrdinalIgnoreCase)
+                if (location.StartsWith("https://www.startpage.com/sp/captcha", StringComparison.OrdinalIgnoreCase)
                     || location.Contains("captcha", StringComparison.OrdinalIgnoreCase))
                 {
                     _logger.Warning("{Engine}: CAPTCHA redirect detected: {Location}", Name, location);
                     return CreateErrorResult("captcha_required", suspended: true);
                 }
 
+                _logger.Debug("{Engine}: redirect to {Location}", Name, location);
+
                 // Follow redirect manually for non-captcha redirects
                 using var followRequest = CreateGetRequest(
                     location.StartsWith("http") ? location : _baseUrl + location);
+                followRequest.Headers.TryAddWithoutValidation("Cookie", BuildCookieHeader(cookieValue));
                 response = await _httpClient.SendAsync(followRequest, ct);
             }
             else
@@ -200,12 +209,28 @@ public partial class StartpageSearchEngine : SearchEngineBase
 
             var html = await response.Content.ReadAsStringAsync(ct);
 
-            // Also check response body for captcha indicators
-            if (html.Contains("/sp/captcha", StringComparison.OrdinalIgnoreCase)
-                || html.Contains("captcha", StringComparison.OrdinalIgnoreCase))
+            // Startpage uses the Anubis bot blocker: solve the PoW and retry the request
+            if (html.Contains("id=\"anubis_challenge\"", StringComparison.Ordinal))
             {
-                _logger.Warning("{Engine}: CAPTCHA detected in response body", Name);
-                return CreateErrorResult("captcha_required", suspended: true);
+                var auth = await SolveAnubisAsync(html, ct);
+                if (auth == null)
+                {
+                    _logger.Warning("{Engine}: Anubis challenge could not be solved", Name);
+                    return CreateErrorResult("captcha_required", suspended: true);
+                }
+
+                using var retryRequest = CreatePostRequest(_searchUrl, formData);
+                retryRequest.Headers.TryAddWithoutValidation("Origin", _baseUrl);
+                retryRequest.Headers.TryAddWithoutValidation("Referer", _baseUrl + "/");
+                retryRequest.Headers.TryAddWithoutValidation("Cookie", BuildCookieHeader(cookieValue));
+                response = await SendRequestAsync(retryRequest, ct);
+                html = await response.Content.ReadAsStringAsync(ct);
+
+                if (html.Contains("id=\"anubis_challenge\"", StringComparison.Ordinal))
+                {
+                    _logger.Warning("{Engine}: Anubis pass-challenge failed", Name);
+                    return CreateErrorResult("captcha_required", suspended: true);
+                }
             }
 
             return ParseResults(html);
@@ -469,6 +494,19 @@ public partial class StartpageSearchEngine : SearchEngineBase
 
             var html = await response.Content.ReadAsStringAsync(ct);
 
+            // Startpage's home page is protected by the Anubis bot blocker too
+            if (html.Contains("id=\"anubis_challenge\"", StringComparison.Ordinal))
+            {
+                var auth = await SolveAnubisAsync(html, ct);
+                if (auth == null)
+                    return null;
+
+                using var retryRequest = CreateGetRequest(url);
+                retryRequest.Headers.TryAddWithoutValidation("Cookie", BuildCookieHeader(null));
+                response = await _httpClient.SendAsync(retryRequest, ct);
+                html = await response.Content.ReadAsStringAsync(ct);
+            }
+
             // Parse sc-code from search form
             var formMatch = Regex.Match(html, @"<form[^>]*id=""search""[^>]*>");
             if (!formMatch.Success)
@@ -497,6 +535,123 @@ public partial class StartpageSearchEngine : SearchEngineBase
         finally
         {
             _scCodeLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Builds the Cookie header: the preferences cookie and, when cached, the Anubis pass cookie.
+    /// </summary>
+    private static string BuildCookieHeader(string? preferencesValue)
+    {
+        var parts = new List<string>();
+        if (preferencesValue != null)
+            parts.Add($"preferences={Uri.EscapeDataString(preferencesValue)}");
+        if (_spchalAuth != null && DateTime.UtcNow - _spchalAuthFetched < _spchalAuthCacheDuration)
+            parts.Add($"spchal-auth={_spchalAuth}");
+        return string.Join("; ", parts);
+    }
+
+    /// <summary>
+    /// Maps a locale to Startpage's region tag (e.g. "en-US" -&gt; "en-US_US").
+    /// </summary>
+    private static string GetRegion(string? language)
+    {
+        if (!string.IsNullOrEmpty(language) && language != "auto")
+        {
+            var parts = language.Split('-');
+            if (parts.Length > 1)
+                return $"{parts[0]}-{parts[1].ToUpperInvariant()}_{parts[1].ToUpperInvariant()}";
+        }
+        return "en_US";
+    }
+
+    /// <summary>
+    /// Solves the Anubis proof-of-work challenge embedded into the page and passes it.
+    /// Based on SearXNG's <c>solve_anubis_pow()</c>: find a nonce whose SHA-256 over
+    /// the challenge data starts with the difficulty zero prefix, then call the pass endpoint.
+    /// Returns the <c>spchal-auth</c> cookie value, or null when the challenge cannot be solved.
+    /// </summary>
+    private async Task<string?> SolveAnubisAsync(string html, CancellationToken ct)
+    {
+        try
+        {
+            var match = Regex.Match(html,
+                @"<script[^>]*id=[""']anubis_challenge[""'][^>]*>(.*?)</script>",
+                RegexOptions.Singleline);
+            if (!match.Success)
+                return null;
+
+            using var doc = JsonDocument.Parse(match.Groups[1].Value);
+            var root = doc.RootElement;
+            var challenge = root.GetProperty("challenge");
+            var method = challenge.GetProperty("method").GetString() ?? "fast";
+            if (method != "fast")
+            {
+                _logger.Warning("{Engine}: Unsupported Anubis method: {Method}", Name, method);
+                return null;
+            }
+
+            var difficulty = root.GetProperty("rules").GetProperty("difficulty").GetInt32();
+            if (difficulty > 4)
+            {
+                _logger.Warning("{Engine}: Anubis difficulty too high: {Difficulty}", Name, difficulty);
+                return null;
+            }
+
+            var randomData = challenge.GetProperty("randomData").GetString() ?? "";
+            var challengeId = challenge.GetProperty("id").GetString() ?? "";
+
+            var blob = Encoding.UTF8.GetBytes(randomData);
+            var prefix = new string('0', difficulty);
+            var maxCounter = (long)Math.Pow(16, difficulty) * 8;
+            long nonce = 0;
+            var digest = "";
+            for (; nonce < maxCounter; nonce++)
+            {
+                var nonceBytes = Encoding.UTF8.GetBytes(nonce.ToString(CultureInfo.InvariantCulture));
+                var buffer = new byte[blob.Length + nonceBytes.Length];
+                Buffer.BlockCopy(blob, 0, buffer, 0, blob.Length);
+                Buffer.BlockCopy(nonceBytes, 0, buffer, blob.Length, nonceBytes.Length);
+                digest = Convert.ToHexString(SHA256.HashData(buffer)).ToLowerInvariant();
+                if (digest.StartsWith(prefix, StringComparison.Ordinal))
+                    break;
+            }
+
+            if (nonce >= maxCounter)
+            {
+                _logger.Warning("{Engine}: Anubis PoW not solved", Name);
+                return null;
+            }
+
+            var passUrl = $"{_baseUrl}/.within.website/x/cmd/anubis/api/pass-challenge" +
+                $"?id={Uri.EscapeDataString(challengeId)}&response={digest}&nonce={nonce}" +
+                $"&redir={Uri.EscapeDataString(_baseUrl + "/")}&elapsedTime=1";
+
+            using var passRequest = CreateGetRequest(passUrl);
+            var passResponse = await _httpClient.SendAsync(passRequest, ct);
+
+            string? auth = null;
+            if (passResponse.Headers.TryGetValues("Set-Cookie", out var setCookies))
+            {
+                foreach (var setCookie in setCookies)
+                {
+                    if (!setCookie.StartsWith("spchal-auth=", StringComparison.Ordinal))
+                        continue;
+                    auth = setCookie["spchal-auth=".Length..].Split(';')[0];
+                }
+            }
+
+            if (auth == null)
+                return null;
+
+            _spchalAuth = auth;
+            _spchalAuthFetched = DateTime.UtcNow;
+            return auth;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "{Engine}: Failed to solve Anubis challenge", Name);
+            return null;
         }
     }
 

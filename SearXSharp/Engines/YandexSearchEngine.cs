@@ -2,7 +2,6 @@ using AngleSharp;
 using AngleSharp.Dom;
 using SearXSharp.Models;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace SearXSharp.Engines;
 
@@ -15,9 +14,6 @@ public class YandexSearchEngine : SearchEngineBase
 {
     private const string _baseUrlWeb = "https://yandex.com/search/site/";
     private const string _baseUrlImages = "https://yandex.com/images/search";
-
-    private static readonly Regex _serpJsonRegex = new(
-        @"\{(\\n\s+)?""location"":""/images/search/", RegexOptions.Compiled);
 
     private static readonly string[] _supportedLangs = { "ru", "en", "be", "fr", "de", "id", "kk", "tt", "tr", "uk" };
 
@@ -35,7 +31,7 @@ public class YandexSearchEngine : SearchEngineBase
     public override bool SupportsPaging => true;
 
     /// <inheritdoc />
-    public override bool SupportsTimeRange => false;
+    public override bool SupportsTimeRange => true;
 
     /// <inheritdoc />
     public override bool SupportsSafeSearch => false;
@@ -58,8 +54,7 @@ public class YandexSearchEngine : SearchEngineBase
 
         try
         {
-            var cookie = "yp=1716337604.sp.family%3A0%231685406411.szm.1:1920x1080:1920x999";
-            var lang = "en";
+            string? lang = null;
             if (query.Language != null)
             {
                 var langCode = query.Language.Split('-')[0];
@@ -68,11 +63,10 @@ public class YandexSearchEngine : SearchEngineBase
             }
 
             var url = query.Category == SearchCategory.Images
-                ? BuildImagesUrl(query, lang)
+                ? BuildImagesUrl(query)
                 : BuildWebUrl(query, lang);
 
             var request = CreateGetRequest(url);
-            request.Headers.TryAddWithoutValidation("Cookie", cookie);
 
             var response = await SendRequestAsync(request, ct);
             response.EnsureSuccessStatusCode();
@@ -102,31 +96,54 @@ public class YandexSearchEngine : SearchEngineBase
         }
     }
 
-    private string BuildWebUrl(SearchQuery query, string lang)
+    private string BuildWebUrl(SearchQuery query, string? lang)
     {
         var queryParams = new Dictionary<string, string>
         {
-            ["tmpl_version"] = "releases",
             ["text"] = query.Query,
-            ["web"] = "1",
-            ["frame"] = "1",
-            ["searchid"] = "3131712",
-            ["lang"] = lang,
         };
 
         if (query.Page > 1)
             queryParams["p"] = (query.Page - 1).ToString();
 
+        if (!string.IsNullOrEmpty(lang))
+            queryParams["lang"] = lang;
+
+        if (query.TimeRange.HasValue)
+        {
+            var days = query.TimeRange.Value switch
+            {
+                TimeRange.Day => 1,
+                TimeRange.Week => 7,
+                TimeRange.Month => 30,
+                _ => 365,
+            };
+            var startDate = DateTime.Now.AddDays(-days);
+            var endDate = DateTime.Now;
+            // "within" must be set for a time range search (meaning unclear, see SearXNG's yandex.py)
+            queryParams["within"] = "777";
+            queryParams["from_day"] = startDate.Day.ToString();
+            queryParams["from_month"] = startDate.Month.ToString();
+            queryParams["from_year"] = startDate.Year.ToString();
+            queryParams["to_day"] = endDate.Day.ToString();
+            queryParams["to_month"] = endDate.Month.ToString();
+            queryParams["to_year"] = endDate.Year.ToString();
+        }
+
+        queryParams["tmpl_version"] = "releases";
+        queryParams["web"] = "1";
+        queryParams["frame"] = "1";
+        queryParams["searchid"] = "3131712";
+
         return _baseUrlWeb + "?" + string.Join("&",
             queryParams.Select(kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}"));
     }
 
-    private string BuildImagesUrl(SearchQuery query, string lang)
+    private string BuildImagesUrl(SearchQuery query)
     {
         var queryParams = new Dictionary<string, string>
         {
             ["text"] = query.Query,
-            ["uinfo"] = "sw-1920-sh-1080-ww-1125-wh-999",
         };
 
         if (query.Page > 1)
@@ -142,29 +159,36 @@ public class YandexSearchEngine : SearchEngineBase
         var context = BrowsingContext.New(Configuration.Default);
         var doc = context.OpenAsync(req => req.Content(html)).Result;
 
-        var items = doc.QuerySelectorAll("li.serp-item");
+        var items = doc.QuerySelectorAll("li[class*='serp-item']");
         foreach (var item in items)
         {
             try
             {
-                var link = item.QuerySelector("a.b-serp-item__title-link");
+                var link = item.QuerySelector("a[class*='b-serp-item__title-link']");
                 if (link == null) continue;
 
                 var url = link.GetAttribute("href") ?? "";
-                var titleSpan = item.QuerySelector("h3.b-serp-item__title span");
+                var titleSpan = item.QuerySelector("h3[class*='b-serp-item__title'] a span");
                 var title = titleSpan?.TextContent?.Trim()
-                    ?? item.QuerySelector("h3.b-serp-item__title")?.TextContent?.Trim() ?? "";
+                    ?? item.QuerySelector("h3[class*='b-serp-item__title']")?.TextContent?.Trim() ?? "";
 
-                var contentDiv = item.QuerySelector("div.b-serp-item__text");
+                var contentDiv = item.QuerySelector("div[class*='b-serp-item__content'] div[class*='b-serp-item__text']");
                 var content = contentDiv?.TextContent?.Trim() ?? "";
+
+                DateTime? publishedDate = null;
+                var mtime = item.QuerySelector("span[data-mtime]")?.GetAttribute("data-mtime");
+                if (!string.IsNullOrEmpty(mtime) && long.TryParse(mtime, out var seconds))
+                    publishedDate = DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime;
 
                 results.Add(new SearchResult
                 {
                     Url = url,
                     Title = title,
                     Content = content,
+                    PublishedDate = publishedDate,
                     Engine = Name,
                     Category = SearchCategory.Web,
+                    Position = results.Count + 1,
                 });
             }
             catch (Exception ex)
@@ -176,81 +200,114 @@ public class YandexSearchEngine : SearchEngineBase
         return CreateResultList(results);
     }
 
+    /// <summary>
+    /// Parses Yandex image search results from the JSON embedded in the <c>data-state</c> attribute.
+    /// Based on SearXNG's <c>yandex.py response()</c> for the images search type.
+    /// </summary>
     private SearchResultList ParseImages(string html)
     {
         var results = new List<SearchResult>();
 
-        // Extract JSON from the page
-        var jsonStart = html.IndexOf("{\"location\":\"/images/search/", StringComparison.Ordinal);
-        if (jsonStart < 0)
-        {
-            // Try alternative pattern
-            jsonStart = html.IndexOf("{\"location\":\"/images/search/", StringComparison.Ordinal);
-            if (jsonStart < 0) return CreateResultList(results);
-        }
-
-        // Find the end of the JSON structure
-        var jsonEnd = html.IndexOf("advRsyaSearchColumn\":null}}", jsonStart, StringComparison.Ordinal);
-        if (jsonEnd < 0)
-        {
-            jsonEnd = html.IndexOf("false}}}", jsonStart, StringComparison.Ordinal);
-            if (jsonEnd < 0) return CreateResultList(results);
-            jsonEnd += "false}}}".Length;
-        }
-        else
-        {
-            jsonEnd += "advRsyaSearchColumn\":null}}".Length;
-        }
-
-        var jsonText = html[jsonStart..jsonEnd];
-
         try
         {
-            using var doc = JsonDocument.Parse(jsonText);
-            var root = doc.RootElement;
+            var doc = BrowsingContext.New(Configuration.Default)
+                .OpenAsync(req => req.Content(html)).GetAwaiter().GetResult();
 
-            var initialState = root.GetProperty("initialState");
-            var serpList = initialState.GetProperty("serpList");
-            var items = serpList.GetProperty("items");
-            var entities = items.GetProperty("entities");
-
-            foreach (var entity in entities.EnumerateObject())
+            JsonDocument? serpData = null;
+            foreach (var element in doc.QuerySelectorAll("[data-state]"))
             {
+                var raw = element.GetAttribute("data-state");
+                if (string.IsNullOrEmpty(raw)) continue;
                 try
                 {
-                    var entityData = entity.Value;
-                    var snippet = entityData.GetProperty("snippet");
-                    var title = snippet.GetProperty("title").GetString() ?? "";
-                    var source = snippet.GetProperty("url").GetString() ?? "";
-                    var thumb = entityData.GetProperty("image").GetString() ?? "";
-
-                    var viewerData = entityData.GetProperty("viewerData");
-                    var dups = viewerData.GetProperty("dups")[0];
-                    var fullsizeImage = dups.GetProperty("url").GetString() ?? "";
-                    var height = dups.GetProperty("h").GetInt32();
-                    var width = dups.GetProperty("w").GetInt32();
-
-                    results.Add(new SearchResult
+                    var parsed = JsonDocument.Parse(raw);
+                    if (parsed.RootElement.TryGetProperty("location", out var location)
+                        && location.GetString() == "/images/search/")
                     {
-                        Url = source,
-                        Title = title,
-                        ImgSrc = fullsizeImage,
-                        Thumbnail = thumb,
-                        Resolution = $"{width} x {height}",
-                        Engine = Name,
-                        Category = SearchCategory.Images,
-                        Type = SearchResultType.Image,
-                    });
+                        serpData = parsed;
+                        break;
+                    }
+                    parsed.Dispose();
                 }
-                catch (Exception ex)
+                catch (JsonException)
                 {
-                    _logger.Debug(ex, "{Engine}: Failed to parse image entity", Name);
+                    // not a JSON data-state element
+                }
+            }
+
+            if (serpData == null)
+            {
+                _logger.Debug("{Engine}: No images data-state JSON found", Name);
+                return CreateResultList(results);
+            }
+
+            using (serpData)
+            {
+                var entities = serpData.RootElement
+                    .GetProperty("initialState").GetProperty("serpList").GetProperty("items").GetProperty("entities");
+
+                foreach (var entity in entities.EnumerateObject())
+                {
+                    try
+                    {
+                        var entityData = entity.Value;
+                        var viewerData = entityData.GetProperty("viewerData");
+
+                        string title = "", content = "", pageUrl = "";
+                        if (viewerData.TryGetProperty("snippet", out var snippet))
+                        {
+                            title = snippet.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "";
+                            content = snippet.TryGetProperty("text", out var txt) ? txt.GetString() ?? "" : "";
+                            pageUrl = snippet.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "";
+                        }
+
+                        var thumbnail = entityData.TryGetProperty("image", out var img) ? img.GetString() : null;
+
+                        // Pick the largest image from dups + preview (SearXNG picks max(w * h))
+                        string? bestUrl = null;
+                        var bestW = 0;
+                        var bestH = 0;
+                        foreach (var sourceName in new[] { "dups", "preview" })
+                        {
+                            if (!viewerData.TryGetProperty(sourceName, out var sources) || sources.ValueKind != JsonValueKind.Array)
+                                continue;
+                            foreach (var source in sources.EnumerateArray())
+                            {
+                                var w = source.TryGetProperty("w", out var wEl) && wEl.ValueKind == JsonValueKind.Number ? wEl.GetInt32() : 0;
+                                var h = source.TryGetProperty("h", out var hEl) && hEl.ValueKind == JsonValueKind.Number ? hEl.GetInt32() : 0;
+                                if (w * h <= bestW * bestH) continue;
+                                bestUrl = source.TryGetProperty("url", out var urlEl) ? urlEl.GetString() : null;
+                                bestW = w;
+                                bestH = h;
+                            }
+                        }
+
+                        if (string.IsNullOrEmpty(pageUrl) || string.IsNullOrEmpty(bestUrl)) continue;
+
+                        results.Add(new SearchResult
+                        {
+                            Url = pageUrl,
+                            Title = title,
+                            Content = content,
+                            ImgSrc = bestUrl,
+                            Thumbnail = thumbnail,
+                            Resolution = $"{bestW} x {bestH}",
+                            Engine = Name,
+                            Category = SearchCategory.Images,
+                            Type = SearchResultType.Image,
+                            Position = results.Count + 1,
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Debug(ex, "{Engine}: Failed to parse image entity", Name);
+                    }
                 }
             }
         }
-        catch (JsonException ex)
+        catch (Exception ex)
         {
-            _logger.Error(ex, "{Engine}: Failed to parse images JSON", Name);
+            _logger.Error(ex, "{Engine}: Failed to parse images data-state JSON", Name);
         }
 
         return CreateResultList(results);

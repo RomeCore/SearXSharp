@@ -1,5 +1,9 @@
 using AngleSharp;
 using SearXSharp.Models;
+using System.Globalization;
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace SearXSharp.Engines;
 
@@ -29,13 +33,13 @@ public class BraveSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.Web, SearchCategory.News, SearchCategory.Images, SearchCategory.Videos };
+        = new[] { SearchCategory.Web, SearchCategory.News, SearchCategory.Images, SearchCategory.Videos };
 
     /// <inheritdoc />
     public override bool SupportsPaging => true;
 
     /// <inheritdoc />
-    public override bool SupportsTimeRange => false;
+    public override bool SupportsTimeRange => true;
 
     /// <inheritdoc />
     public override bool SupportsSafeSearch => true;
@@ -84,6 +88,40 @@ public class BraveSearchEngine : SearchEngineBase
         }
     }
 
+    private static readonly Dictionary<TimeRange, string> _timeRangeMap = new()
+    {
+        [TimeRange.Day] = "pd",
+        [TimeRange.Week] = "pw",
+        [TimeRange.Month] = "pm",
+        [TimeRange.Year] = "py",
+    };
+
+    /// <summary>
+    /// Builds Brave's cookie: safe search, region and UI language
+    /// (based on SearXNG's <c>brave.py request()</c>).
+    /// </summary>
+    private static string BuildCookie(SearchQuery query)
+    {
+        var country = "all";
+        var uiLang = "en-us";
+        if (!string.IsNullOrEmpty(query.Language) && query.Language != "auto")
+        {
+            var parts = query.Language.Split('-');
+            uiLang = parts.Length > 1
+                ? $"{parts[0].ToLowerInvariant()}-{parts[1].ToLowerInvariant()}"
+                : parts[0].ToLowerInvariant();
+            if (parts.Length > 1)
+                country = parts[1].ToLowerInvariant();
+        }
+
+        // useLocation is IP based; the "country" cookie is used for the region instead
+        return $"safesearch={_safeSearchMap.GetValueOrDefault(query.SafeSearch, "off")}; " +
+               "useLocation=0; " +
+               "summarizer=0; " +
+               $"country={country}; " +
+               $"ui_lang={uiLang}";
+    }
+
     /// <summary>
     /// Performs a general web search on Brave.
     /// </summary>
@@ -98,6 +136,9 @@ public class BraveSearchEngine : SearchEngineBase
         if (query.Page > 1)
             args["offset"] = (query.Page - 1).ToString();
 
+        if (query.TimeRange.HasValue && _timeRangeMap.TryGetValue(query.TimeRange.Value, out var tf))
+            args["tf"] = tf;
+
         // Build URL with query params (minus cookies)
         var url = _baseUrl + "search?" + string.Join("&", args.Select(p =>
             $"{Uri.EscapeDataString(p.Key)}={Uri.EscapeDataString(p.Value)}"));
@@ -105,10 +146,7 @@ public class BraveSearchEngine : SearchEngineBase
         using var request = CreateGetRequest(url);
 
         // Brave uses cookies for safesearch, country, and UI language
-        request.Headers.Add("Cookie",
-            $"safesearch={_safeSearchMap[query.SafeSearch]}; " +
-            $"useLocation=0; " +
-            $"summarizer=0;");
+        request.Headers.Add("Cookie", BuildCookie(query));
 
         var response = await SendRequestAsync(request, ct);
         response.EnsureSuccessStatusCode();
@@ -134,9 +172,7 @@ public class BraveSearchEngine : SearchEngineBase
             $"{Uri.EscapeDataString(p.Key)}={Uri.EscapeDataString(p.Value)}"));
 
         using var request = CreateGetRequest(url);
-        request.Headers.Add("Cookie",
-            $"safesearch={_safeSearchMap[query.SafeSearch]}; " +
-            $"useLocation=0;");
+        request.Headers.Add("Cookie", BuildCookie(query));
 
         var response = await SendRequestAsync(request, ct);
         response.EnsureSuccessStatusCode();
@@ -157,8 +193,9 @@ public class BraveSearchEngine : SearchEngineBase
     }
 
     /// <summary>
-    /// Parses Brave web search results from HTML.
-    /// Based on SearXNG's <c>brave.py _parse_search()</c>.
+    /// Parses Brave web search results from the SvelteKit data payload embedded into the page.
+    /// Based on SearXNG's <c>brave.py _parse_results()</c>: the HTML links are cloaked,
+    /// the real URLs only exist in the payload.
     /// </summary>
     private List<SearchResult> ParseSearchResults(string html)
     {
@@ -167,51 +204,68 @@ public class BraveSearchEngine : SearchEngineBase
 
         try
         {
-            var context = BrowsingContext.New(Configuration.Default);
-            var document = context.OpenAsync(req => req.Content(html)).GetAwaiter().GetResult();
+            using var doc = BravePayload.ExtractJsonData(html);
+            var root = doc.RootElement;
 
-            var snippets = document.QuerySelectorAll("div.snippet");
-            var position = (1 - 1) * 10 + 1;
+            // data[1].data.body.response.web.results
+            if (!root.TryGetProperty("data", out var dataArray)
+                || dataArray.ValueKind != JsonValueKind.Array
+                || dataArray.GetArrayLength() < 2)
+                return results;
 
-            foreach (var snippet in snippets)
+            if (!dataArray[1].TryGetProperty("data", out var node))
+                return results;
+
+            if (node.TryGetProperty("noResults", out var noResults) && noResults.ValueKind == JsonValueKind.True)
+                return results;
+
+            if (!node.TryGetProperty("body", out var body)
+                || !body.TryGetProperty("response", out var response)
+                || !response.TryGetProperty("web", out var web)
+                || !web.TryGetProperty("results", out var items)
+                || items.ValueKind != JsonValueKind.Array)
+                return results;
+
+            foreach (var item in items.EnumerateArray())
             {
                 try
                 {
-                    var link = snippet.QuerySelector("a");
-                    var href = link?.GetAttribute("href");
-                    if (string.IsNullOrEmpty(href)) continue;
-
-                    var titleElement = snippet.QuerySelector("div.title");
-                    var title = titleElement?.TextContent.Trim();
+                    var url = item.TryGetProperty("url", out var urlEl) ? urlEl.GetString() ?? "" : "";
+                    var title = item.TryGetProperty("title", out var titleEl) ? titleEl.GetString() ?? "" : "";
                     if (string.IsNullOrEmpty(title)) continue;
 
-                    // Content is in the second div with class "content"
-                    var contentElement = snippet.QuerySelector("div.content");
-                    var content = contentElement?.TextContent.Trim() ?? string.Empty;
+                    // Brave may cloak the link behind "/go/v1/..."; the real address is in meta_url then.
+                    if (!Uri.TryCreate(url, UriKind.Absolute, out _))
+                        url = BuildUrlFromMetaUrl(item) ?? "";
+                    if (string.IsNullOrEmpty(url)) continue;
 
-                    // Remove the date prefix from content if present
-                    var dateSpan = contentElement?.QuerySelector("span.t-secondary");
-                    var dateText = dateSpan?.TextContent.Trim();
-                    if (!string.IsNullOrEmpty(dateText) && content.StartsWith(dateText))
-                        content = content[dateText.Length..].Trim('-', ' ', '\n', '\t').Trim();
+                    var description = item.TryGetProperty("description", out var descEl) ? descEl.GetString() ?? "" : "";
+
+                    string? thumbnail = null;
+                    if (item.TryGetProperty("thumbnail", out var thumb) && thumb.ValueKind == JsonValueKind.Object
+                        && thumb.TryGetProperty("src", out var src))
+                    {
+                        thumbnail = src.GetString();
+                    }
 
                     DateTime? publishedDate = null;
-                    if (!string.IsNullOrEmpty(dateText))
-                        publishedDate = TryParseDate(dateText);
-
-                    var thumbnail = snippet.QuerySelector("a.thumbnail img")?.GetAttribute("src");
+                    if (item.TryGetProperty("page_age", out var age) && age.ValueKind == JsonValueKind.String
+                        && DateTime.TryParse(age.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+                    {
+                        publishedDate = parsed;
+                    }
 
                     results.Add(new SearchResult
                     {
-                        Url = href,
+                        Url = url,
                         Title = title,
-                        Content = content,
+                        Content = StripHtml(description),
                         Engine = Name,
                         Type = SearchResultType.Default,
                         Category = SearchCategory.Web,
                         Thumbnail = thumbnail,
                         PublishedDate = publishedDate,
-                        Position = position++,
+                        Position = results.Count + 1,
                     });
                 }
                 catch (Exception ex)
@@ -219,17 +273,41 @@ public class BraveSearchEngine : SearchEngineBase
                     _logger.Debug(ex, "{Engine}: Failed to parse a snippet", Name);
                 }
             }
-
-            // Extract suggestions
-            var suggestions = document.QuerySelectorAll("a.related-query");
-            // Suggestions could be added to result list if needed
         }
         catch (Exception ex)
         {
-            _logger.Error(ex, "{Engine}: Failed to parse search HTML", Name);
+            _logger.Debug(ex, "{Engine}: Failed to parse search payload", Name);
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Reconstructs a result URL from Brave's <c>meta_url</c> object
+    /// (<c>scheme</c>, <c>netloc</c>, <c>path</c>) when the <c>url</c> field is cloaked.
+    /// </summary>
+    private static string? BuildUrlFromMetaUrl(JsonElement item)
+    {
+        if (!item.TryGetProperty("meta_url", out var meta) || meta.ValueKind != JsonValueKind.Object)
+            return null;
+
+        var scheme = meta.TryGetProperty("scheme", out var schemeEl) ? schemeEl.GetString() : null;
+        var netloc = meta.TryGetProperty("netloc", out var netlocEl) ? netlocEl.GetString() : null;
+        var path = meta.TryGetProperty("path", out var pathEl) ? pathEl.GetString() : "";
+        if (string.IsNullOrEmpty(netloc))
+            return null;
+
+        return $"{(string.IsNullOrEmpty(scheme) ? "https" : scheme)}://{netloc}{path}";
+    }
+
+    /// <summary>
+    /// Strips HTML tags and decodes entities from a text fragment.
+    /// </summary>
+    private static string StripHtml(string? html)
+    {
+        if (string.IsNullOrEmpty(html)) return string.Empty;
+        var text = Regex.Replace(html, "<[^>]+>", " ");
+        return WebUtility.HtmlDecode(text).Trim();
     }
 
     /// <summary>

@@ -20,7 +20,7 @@ public class GoodreadsSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.Science, SearchCategory.General };
+        = new[] { SearchCategory.Science };
 
     /// <inheritdoc />
     public override bool SupportsPaging => true;

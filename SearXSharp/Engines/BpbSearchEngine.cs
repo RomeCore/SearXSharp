@@ -20,7 +20,7 @@ public class BpbSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.Web };
+        = new[] { SearchCategory.Web };
 
     public override bool SupportsPaging => true;
     public override bool SupportsTimeRange => false;
@@ -130,7 +130,7 @@ public class BpbSearchEngine : SearchEngineBase
                     Author = authors.Count > 0 ? string.Join(", ", authors) : null,
                     Metadata = metadata,
                     Engine = Name,
-                    Category = SearchCategory.General,
+                    Category = SearchCategory.Web,
                 });
             }
         }

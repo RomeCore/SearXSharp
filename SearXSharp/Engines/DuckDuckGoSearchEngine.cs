@@ -7,17 +7,16 @@ namespace SearXSharp.Engines;
 /// <summary>
 /// Search engine implementation for DuckDuckGo (html.duckduckgo.com).
 /// Uses the no-JS HTML endpoint with POST form data and vqd token handling.
-/// Based on SearXNG's <c>duckduckgo.py</c> with its complex bot-detection circumvention.
+/// Based on SearXNG's <c>duckduckgo.py</c> with its bot-detection workarounds.
 /// </summary>
 public class DuckDuckGoSearchEngine : SearchEngineBase
 {
     private const string _ddgUrl = "https://html.duckduckgo.com/html/";
-    private const string _ddgLiteUrl = "https://lite.duckduckgo.com/lite/";
 
     // Static user-agent (vqd token is tied to the UA, so it must be stable per session)
     private static readonly string _httpUserAgent = _userAgents[new Random().Next(_userAgents.Length)];
 
-    // Thread-safe cache for vqd tokens (key: query hash, value: vqd token)
+    // Thread-safe cache for vqd tokens (key: query + user-agent)
     private static readonly ConcurrentDictionary<string, VqdEntry> _vqdCache = new();
 
     // Time range mapping (SearXNG style -> DDG style)
@@ -29,6 +28,21 @@ public class DuckDuckGoSearchEngine : SearchEngineBase
         [TimeRange.Year] = "y",
     };
 
+    // Language-only locales mapped to DDG's <region>-<language> codes
+    private static readonly Dictionary<string, string> _languageRegionMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ru"] = "ru-ru",
+        ["de"] = "de-de",
+        ["fr"] = "fr-fr",
+        ["es"] = "es-es",
+        ["it"] = "it-it",
+        ["nl"] = "nl-nl",
+        ["pl"] = "pl-pl",
+        ["pt"] = "pt-pt",
+        ["uk"] = "uk-uk",
+        ["tr"] = "tr-tr",
+    };
+
     /// <inheritdoc />
     public override string Name => "duckduckgo";
 
@@ -37,7 +51,7 @@ public class DuckDuckGoSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.Web };
+        = new[] { SearchCategory.Web };
 
     /// <inheritdoc />
     public override bool SupportsPaging => true;
@@ -94,37 +108,45 @@ public class DuckDuckGoSearchEngine : SearchEngineBase
 
     /// <summary>
     /// Performs the search via DDG's no-JS HTML endpoint.
-    /// Uses POST form data with optional vqd token for pagination.
+    /// Uses POST form data with the vqd token for pagination.
     /// Based on SearXNG's <c>duckduckgo.py request()</c>.
     /// </summary>
     private async Task<SearchResultList> SearchHtmlAsync(SearchQuery query, CancellationToken ct)
     {
-        // Build form data
         var formData = new Dictionary<string, string>
         {
             ["q"] = query.Query,
-            ["b"] = "", // Empty for first page
         };
 
-        // Add time range filter
-        if (query.TimeRange.HasValue && _timeRangeMap.TryGetValue(query.TimeRange.Value, out var df))
+        var kl = GetKl(query.Language);
+        formData["kl"] = kl;
+
+        string? df = null;
+        if (query.TimeRange.HasValue && _timeRangeMap.TryGetValue(query.TimeRange.Value, out var mappedDf))
         {
+            df = mappedDf;
             formData["df"] = df;
         }
 
-        // Get or generate vqd for pagination (page > 1)
-        if (query.Page > 1)
+        if (query.Page == 1)
         {
+            formData["b"] = "";
+        }
+        else
+        {
+            // vqd is required to request other pages after the first one;
+            // calling follow-up pages without it is treated as a bot request.
             var vqd = GetVqd(query.Query);
             if (string.IsNullOrEmpty(vqd))
             {
-                // Need to get vqd from first page first
                 _logger.Warning("{Engine}: No vqd token available for pagination on query: {Query}", Name, query.Query);
                 return CreateErrorResult("vqd_missing");
             }
 
-            var offset = (query.Page - 1) * 10;
+            // Page 2 = 10, page 2+n = 10 + n * 15
+            var offset = 10 + (query.Page - 2) * 15;
             formData["vqd"] = vqd;
+            formData["nextParams"] = "";
             formData["api"] = "d.js";
             formData["o"] = "json";
             formData["v"] = "l";
@@ -134,74 +156,82 @@ public class DuckDuckGoSearchEngine : SearchEngineBase
 
         using var request = CreatePostRequest(_ddgUrl, formData);
         // Override UA with the stable one (vqd is tied to UA)
+        request.Headers.UserAgent.Clear();
         request.Headers.UserAgent.TryParseAdd(_httpUserAgent);
 
-        // DDG expects specific headers (like SearXNG sets them)
+        // DDG expects the headers of a real navigation request (see SearXNG's duckduckgo.py)
         request.Headers.TryAddWithoutValidation("Sec-Fetch-Dest", "document");
         request.Headers.TryAddWithoutValidation("Sec-Fetch-Mode", "navigate");
         request.Headers.TryAddWithoutValidation("Sec-Fetch-Site", "same-origin");
+        request.Headers.TryAddWithoutValidation("Sec-Fetch-User", "?1");
         request.Headers.TryAddWithoutValidation("Referer", "https://html.duckduckgo.com/");
+        request.Headers.TryAddWithoutValidation("Content-Type", "application/x-www-form-urlencoded");
+
+        var cookieParts = new List<string>();
+        if (kl != "wt-wt")
+            cookieParts.Add($"kl={kl}");
+        if (df != null)
+            cookieParts.Add($"df={df}");
+        if (cookieParts.Count > 0)
+            request.Headers.TryAddWithoutValidation("Cookie", string.Join("; ", cookieParts));
 
         var response = await SendRequestAsync(request, ct);
+        if ((int)response.StatusCode == 303)
+        {
+            return CreateResultList(new List<SearchResult>());
+        }
         response.EnsureSuccessStatusCode();
 
         var html = await response.Content.ReadAsStringAsync(ct);
-
-        // Try to extract vqd from response for future pagination
-        ExtractAndCacheVqd(query.Query, html);
-
-        var results = ParseHtmlResults(html);
-
-        _logger.Debug("{Engine}: Parsed {Count} results for page {Page}", Name, results.Count, query.Page);
-        return CreateResultList(results);
+        return ParseHtml(query, html);
     }
 
     /// <summary>
-    /// Parses DDG HTML search results.
-    /// Based on SearXNG's <c>duckduckgo.py</c> parsing logic.
+    /// Parses DDG HTML search results, detects the CAPTCHA dialog and caches the vqd token.
+    /// Based on SearXNG's <c>duckduckgo.py response()</c>.
     /// </summary>
-    private List<SearchResult> ParseHtmlResults(string html)
+    private SearchResultList ParseHtml(SearchQuery query, string html)
     {
         var results = new List<SearchResult>();
-        if (string.IsNullOrEmpty(html)) return results;
+        var answers = new List<SearchAnswer>();
+        if (string.IsNullOrEmpty(html)) return CreateResultList(results);
 
         try
         {
-            var context = BrowsingContext.New(Configuration.Default);
-            var document = context.OpenAsync(req => req.Content(html)).GetAwaiter().GetResult();
+            var document = BrowsingContext.New(Configuration.Default)
+                .OpenAsync(req => req.Content(html)).GetAwaiter().GetResult();
 
-            // DDG-lite uses <table> layout; DDG-html uses <div> layout
-            // Try the div-based layout first (html.duckduckgo.com)
-            var resultElements = document.QuerySelectorAll("div.result, div.web-result, div[class*='result']");
-
-            // Fallback to table-based layout (lite.duckduckgo.com)
-            if (resultElements.Length == 0)
+            // DDG answers its own CAPTCHA dialog instead of a redirect; no suspension - DDG does not block the IP.
+            if (document.QuerySelector("form#challenge-form") != null)
             {
-                resultElements = document.QuerySelectorAll("table.result-table tr, tr[class*='result']");
+                _logger.Warning("{Engine}: CAPTCHA detected", Name);
+                return CreateErrorResult("captcha");
             }
 
-            // Fallback: try to find any links with results
-            if (resultElements.Length == 0)
+            var vqdInput = document.QuerySelector("input[name='vqd']");
+            if (vqdInput != null)
             {
-                resultElements = document.QuerySelectorAll("a.result-link, a[class*='result']");
+                var vqd = vqdInput.GetAttribute("value");
+                if (!string.IsNullOrEmpty(vqd))
+                    CacheVqd(query.Query, vqd);
             }
 
-            var position = (1 - 1) * 10 + 1;
+            // Only "web-result" divs; ads (result--ad) are ignored
+            var items = document.QuerySelectorAll("div#links div.web-result");
+            var position = (query.Page - 1) * 10 + 1;
 
-            foreach (var element in resultElements)
+            foreach (var item in items)
             {
                 try
                 {
-                    // Find link and title
-                    var link = element.QuerySelector("a.result-link, a[rel='nofollow'], a[class*='url']");
+                    var link = item.QuerySelector("h2 a");
                     if (link == null) continue;
 
                     var url = link.GetAttribute("href");
                     var title = link.TextContent.Trim();
                     if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(title)) continue;
 
-                    // Find content/snippet
-                    var snippet = element.QuerySelector("a.result-snippet, span.result-snippet, div.snippet, p");
+                    var snippet = item.QuerySelector("a.result__snippet");
                     var content = snippet?.TextContent.Trim() ?? string.Empty;
 
                     results.Add(new SearchResult
@@ -217,18 +247,61 @@ public class DuckDuckGoSearchEngine : SearchEngineBase
                 }
                 catch { /* skip */ }
             }
+
+            var zeroClick = document.QuerySelector("div#zero_click_abstract");
+            if (zeroClick != null)
+            {
+                var text = zeroClick.TextContent.Trim();
+                if (!string.IsNullOrEmpty(text)
+                    && !text.Contains("Your IP address is")
+                    && !text.Contains("Your user agent:")
+                    && !text.Contains("URL Decoded:"))
+                {
+                    answers.Add(new SearchAnswer
+                    {
+                        Answer = text,
+                        Url = zeroClick.QuerySelector("a")?.GetAttribute("href"),
+                        Engine = Name,
+                    });
+                }
+            }
         }
         catch (Exception ex)
         {
             _logger.Error(ex, "{Engine}: Failed to parse HTML results", Name);
         }
 
-        return results;
+        _logger.Debug("{Engine}: Parsed {Count} results for page {Page}", Name, results.Count, query.Page);
+        return new SearchResultList
+        {
+            Results = results,
+            Answers = answers,
+        };
     }
 
     /// <summary>
-    /// Retrieves cached vqd token for a query.
-    /// vqd (Validation Query Digest) is a token that DDG requires for pagination.
+    /// Maps a locale to DuckDuckGo's region code (<c>kl</c>), defaulting to "wt-wt" (all regions).
+    /// </summary>
+    private static string GetKl(string? language)
+    {
+        if (string.IsNullOrEmpty(language) || language == "auto")
+            return "wt-wt";
+
+        var parts = language.Split('-');
+        var lang = parts[0].ToLowerInvariant();
+        if (parts.Length == 2)
+        {
+            var region = parts[1].ToLowerInvariant();
+            if (region == "gb")
+                region = "uk";
+            return $"{region}-{lang}";
+        }
+
+        return _languageRegionMap.GetValueOrDefault(lang, "wt-wt");
+    }
+
+    /// <summary>
+    /// Retrieves the cached vqd token for a query.
     /// Based on SearXNG's <c>duckduckgo.py get_vqd()</c>.
     /// </summary>
     private static string? GetVqd(string query)
@@ -244,40 +317,8 @@ public class DuckDuckGoSearchEngine : SearchEngineBase
     }
 
     /// <summary>
-    /// Extracts vqd token from the HTML response and caches it.
-    /// Based on SearXNG's <c>duckduckgo.py set_vqd()</c>.
-    /// </summary>
-    private static void ExtractAndCacheVqd(string query, string html)
-    {
-        // vqd is typically in a form field or data attribute
-        const string vqdPattern = "vqd='";
-        var start = html.IndexOf(vqdPattern, StringComparison.Ordinal);
-        if (start < 0)
-        {
-            // Try alternative pattern
-            const string altPattern = "name=\"vqd\" value=\"";
-            start = html.IndexOf(altPattern, StringComparison.Ordinal);
-            if (start < 0) return;
-            start += altPattern.Length;
-            var end = html.IndexOf("\"", start, StringComparison.Ordinal);
-            if (end < 0) return;
-            var vqd = html[start..end];
-            if (!string.IsNullOrEmpty(vqd))
-                CacheVqd(query, vqd);
-            return;
-        }
-
-        start += vqdPattern.Length;
-        var endPos = html.IndexOf("'", start, StringComparison.Ordinal);
-        if (endPos < 0) return;
-
-        var vqdToken = html[start..endPos];
-        if (!string.IsNullOrEmpty(vqdToken))
-            CacheVqd(query, vqdToken);
-    }
-
-    /// <summary>
     /// Caches a vqd token for a query with 1-hour expiry.
+    /// Based on SearXNG's <c>duckduckgo.py set_vqd()</c>.
     /// </summary>
     private static void CacheVqd(string query, string vqd)
     {

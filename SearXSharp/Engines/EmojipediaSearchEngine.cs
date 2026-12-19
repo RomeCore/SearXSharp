@@ -21,7 +21,7 @@ public class EmojipediaSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.Web };
+        = new[] { SearchCategory.Web };
 
     /// <inheritdoc />
     public override bool SupportsPaging => false;
@@ -101,7 +101,7 @@ public class EmojipediaSearchEngine : SearchEngineBase
                         Content = string.Empty,
                         Engine = Name,
                         Type = SearchResultType.Default,
-                        Category = SearchCategory.General,
+                        Category = SearchCategory.Web,
                     });
                 }
                 catch (Exception ex)

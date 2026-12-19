@@ -13,7 +13,7 @@ public partial class SearchResult
     /// <summary>
     /// The URL of the result.
     /// </summary>
-    public required string Url { get; init; }
+    public required string Url { get; set; }
 
     /// <summary>
     /// The title of the result.
@@ -39,7 +39,7 @@ public partial class SearchResult
     /// <summary>
     /// The score assigned to this result during ranking.
     /// </summary>
-    public double Score { get; init; }
+    public double Score { get; set; }
 
     /// <summary>
     /// The type of result (determines how it is processed and displayed).
@@ -49,7 +49,7 @@ public partial class SearchResult
     /// <summary>
     /// The search category this result belongs to.
     /// </summary>
-    public SearchCategory Category { get; init; } = SearchCategory.General;
+    public SearchCategory Category { get; init; } = SearchCategory.Web;
 
     // ——— Media fields ———
 

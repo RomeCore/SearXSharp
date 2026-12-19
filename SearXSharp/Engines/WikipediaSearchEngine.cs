@@ -31,7 +31,7 @@ public class WikipediaSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General, SearchCategory.Web, SearchCategory.Science };
+        = new[] { SearchCategory.Web, SearchCategory.Science };
 
     /// <inheritdoc />
     public override bool SupportsPaging => false;
@@ -132,30 +132,31 @@ public class WikipediaSearchEngine : SearchEngineBase
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
 
-            var title = root.GetProperty("titles").GetProperty("display").GetString()
-                     ?? root.GetProperty("title").GetString()
-                     ?? "Unknown";
+            var title = root.TryGetProperty("titles", out var titles)
+                            && titles.TryGetProperty("display", out var display)
+                        ? display.GetString()
+                        : null;
+            title ??= root.TryGetProperty("title", out var titleEl) ? titleEl.GetString() : null;
+            title ??= "Unknown";
 
             var pageUrl = root.GetProperty("content_urls").GetProperty("desktop").GetProperty("page").GetString() ?? string.Empty;
-            var description = root.GetProperty("description").GetString() ?? string.Empty;
-            var extract = root.GetProperty("extract").GetString() ?? string.Empty;
-
-            // Truncate extract to a reasonable length
-            if (extract.Length > 500)
-                extract = extract[..500] + "...";
-
-            var pageType = root.GetProperty("type").GetString() ?? "standard";
+            var description = root.TryGetProperty("description", out var descEl) ? descEl.GetString() ?? string.Empty : string.Empty;
+            var extract = root.TryGetProperty("extract", out var extractEl) ? extractEl.GetString() ?? string.Empty : string.Empty;
+            var pageType = root.TryGetProperty("type", out var typeEl) ? typeEl.GetString() ?? "standard" : "standard";
 
             // Build the result with optional thumbnail
             string? thumbUrl = null;
-            if (root.TryGetProperty("thumbnail", out var thumbnail))
-                thumbUrl = thumbnail.GetProperty("source").GetString();
+            if (root.TryGetProperty("thumbnail", out var thumbnail) && thumbnail.TryGetProperty("source", out var sourceEl))
+                thumbUrl = sourceEl.GetString();
+
+            // Items that cannot be shown in an infobox are listed with their description (SearXNG's wikipedia.py)
+            var content = pageType == "standard" ? extract : description;
 
             var result = new SearchResult
             {
                 Url = pageUrl,
                 Title = title,
-                Content = extract,
+                Content = content,
                 Engine = Name,
                 Type = SearchResultType.Default,
                 Category = SearchCategory.Web,

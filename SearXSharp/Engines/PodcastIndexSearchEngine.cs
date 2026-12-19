@@ -20,7 +20,7 @@ public class PodcastIndexSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.Music, SearchCategory.General };
+        = new[] { SearchCategory.Music };
 
     /// <inheritdoc />
     public override bool SupportsPaging => false;

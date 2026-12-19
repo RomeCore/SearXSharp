@@ -20,7 +20,7 @@ public class WttrSearchEngine : SearchEngineBase
 
     /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
-        = new[] { SearchCategory.General };
+        = new[] { SearchCategory.Web };
 
     /// <inheritdoc />
     public override bool SupportsPaging => false;
@@ -188,7 +188,7 @@ public class WttrSearchEngine : SearchEngineBase
                 Title = $"Weather in {query}",
                 Content = content,
                 Engine = Name,
-                Category = SearchCategory.General,
+                Category = SearchCategory.Web,
             });
         }
         catch (JsonException ex)
