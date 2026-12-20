@@ -117,6 +117,65 @@ public static class SearchEngines
     public static ISearchEngine Yandex(ILogger? logger = null)
         => logger is null ? new YandexSearchEngine() : new YandexSearchEngine(logger);
 
+    // ─── Paid (API key) engines (15 engines) ───
+
+    public static ISearchEngine AnySearch(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new AnySearchSearchEngine(tokenAccessor) : new AnySearchSearchEngine(tokenAccessor, logger);
+    public static ISearchEngine AnySearch(ITokenRegistry tokens, ILogger? logger = null)
+        => AnySearch(tokens.GetAccessorFor(AnySearchSearchEngine.EngineName), logger);
+    public static ISearchEngine Bocha(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new BochaSearchEngine(tokenAccessor) : new BochaSearchEngine(tokenAccessor, logger);
+    public static ISearchEngine Bocha(ITokenRegistry tokens, ILogger? logger = null)
+        => Bocha(tokens.GetAccessorFor(BochaSearchEngine.EngineName), logger);
+    public static ISearchEngine BraveApi(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new BraveApiSearchEngine(tokenAccessor) : new BraveApiSearchEngine(tokenAccessor, logger);
+    public static ISearchEngine BraveApi(ITokenRegistry tokens, ILogger? logger = null)
+        => BraveApi(tokens.GetAccessorFor(BraveApiSearchEngine.EngineName), logger);
+    public static ISearchEngine Core(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new CoreSearchEngine(tokenAccessor) : new CoreSearchEngine(tokenAccessor, logger);
+    public static ISearchEngine Core(ITokenRegistry tokens, ILogger? logger = null)
+        => Core(tokens.GetAccessorFor(CoreSearchEngine.EngineName), logger);
+    public static ISearchEngine ExaApi(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new ExaApiSearchEngine(tokenAccessor) : new ExaApiSearchEngine(tokenAccessor, logger);
+    public static ISearchEngine ExaApi(ITokenRegistry tokens, ILogger? logger = null)
+        => ExaApi(tokens.GetAccessorFor(ExaApiSearchEngine.EngineName), logger);
+    public static ISearchEngine GoogleCse(ITokenRegistry tokens, ILogger? logger = null)
+        => logger is null ? new GoogleCseSearchEngine(tokens) : new GoogleCseSearchEngine(tokens, logger);
+    public static ISearchEngine Jina(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new JinaSearchEngine(tokenAccessor) : new JinaSearchEngine(tokenAccessor, logger);
+    public static ISearchEngine Jina(ITokenRegistry tokens, ILogger? logger = null)
+        => Jina(tokens.GetAccessorFor(JinaSearchEngine.EngineName), logger);
+    public static ISearchEngine Kagi(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new KagiSearchEngine(tokenAccessor) : new KagiSearchEngine(tokenAccessor, logger);
+    public static ISearchEngine Kagi(ITokenRegistry tokens, ILogger? logger = null)
+        => Kagi(tokens.GetAccessorFor(KagiSearchEngine.EngineName), logger);
+    public static ISearchEngine Marginalia(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new MarginaliaSearchEngine(tokenAccessor) : new MarginaliaSearchEngine(tokenAccessor, logger);
+    public static ISearchEngine Marginalia(ITokenRegistry tokens, ILogger? logger = null)
+        => Marginalia(tokens.GetAccessorFor(MarginaliaSearchEngine.EngineName), logger);
+    public static ISearchEngine Serper(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new SerperSearchEngine(tokenAccessor) : new SerperSearchEngine(tokenAccessor, logger);
+    public static ISearchEngine Serper(ITokenRegistry tokens, ILogger? logger = null)
+        => Serper(tokens.GetAccessorFor(SerperSearchEngine.EngineName), logger);
+    public static ISearchEngine Serply(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new SerplySearchEngine(tokenAccessor) : new SerplySearchEngine(tokenAccessor, logger);
+    public static ISearchEngine Serply(ITokenRegistry tokens, ILogger? logger = null)
+        => Serply(tokens.GetAccessorFor(SerplySearchEngine.EngineName), logger);
+    public static ISearchEngine Springer(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new SpringerSearchEngine(tokenAccessor) : new SpringerSearchEngine(tokenAccessor, logger);
+    public static ISearchEngine Springer(ITokenRegistry tokens, ILogger? logger = null)
+        => Springer(tokens.GetAccessorFor(SpringerSearchEngine.EngineName), logger);
+    public static ISearchEngine Tavily(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new TavilySearchEngine(tokenAccessor) : new TavilySearchEngine(tokenAccessor, logger);
+    public static ISearchEngine Tavily(ITokenRegistry tokens, ILogger? logger = null)
+        => Tavily(tokens.GetAccessorFor(TavilySearchEngine.EngineName), logger);
+    public static ISearchEngine UniFuncs(ITokenAccessor tokenAccessor, ILogger? logger = null)
+        => logger is null ? new UniFuncsSearchEngine(tokenAccessor) : new UniFuncsSearchEngine(tokenAccessor, logger);
+    public static ISearchEngine UniFuncs(ITokenRegistry tokens, ILogger? logger = null)
+        => UniFuncs(tokens.GetAccessorFor(UniFuncsSearchEngine.EngineName), logger);
+    public static ISearchEngine YandexApi(ITokenRegistry tokens, ILogger? logger = null)
+        => logger is null ? new YandexApiSearchEngine(tokens) : new YandexApiSearchEngine(tokens, logger);
+
     // ─── Music (9 engines) ───
     public static ISearchEngine Bandcamp(ILogger? logger = null)
         => logger is null ? new BandcampSearchEngine() : new BandcampSearchEngine(logger);
@@ -275,9 +334,10 @@ public static class SearchEngines
 
 	// ─── Category batch factories ───
 
-	public static IEnumerable<ISearchEngine> AllEngines(ILogger? logger = null)
-    {
-        foreach (var engine in FilesEngines(logger)
+	public static IEnumerable<ISearchEngine> AllEngines(ILogger? logger = null, ITokenRegistry? tokens = null)
+	{
+		foreach (var engine in FilesEngines(logger)
+			.Concat(PaidEngines(tokens ?? TokenAccessor.EmptyRegistry, logger))
             .Concat(AppsEngines(logger))
             .Concat(ITEngines(logger))
             .Concat(ScienceEngines(logger))
@@ -294,6 +354,25 @@ public static class SearchEngines
         {
             yield return engine;
         }
+    }
+
+    public static IEnumerable<ISearchEngine> PaidEngines(ITokenRegistry tokens, ILogger? logger = null)
+    {
+        yield return AnySearch(tokens, logger);
+        yield return Bocha(tokens, logger);
+        yield return BraveApi(tokens, logger);
+        yield return Core(tokens, logger);
+        yield return ExaApi(tokens, logger);
+        yield return GoogleCse(tokens, logger);
+        yield return Jina(tokens, logger);
+        yield return Kagi(tokens, logger);
+        yield return Marginalia(tokens, logger);
+        yield return Serper(tokens, logger);
+        yield return Serply(tokens, logger);
+        yield return Springer(tokens, logger);
+        yield return Tavily(tokens, logger);
+        yield return UniFuncs(tokens, logger);
+        yield return YandexApi(tokens, logger);
     }
 
     public static IEnumerable<ISearchEngine> FilesEngines(ILogger? logger = null)
