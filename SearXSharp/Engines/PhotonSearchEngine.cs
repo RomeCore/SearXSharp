@@ -16,8 +16,13 @@ public class PhotonSearchEngine : SearchEngineBase
 
     private static readonly HashSet<string> _supportedLanguages = new() { "de", "en", "fr", "it" };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "photon";
+
     /// <inheritdoc />
-    public override string Name => "photon";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Photon";

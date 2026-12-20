@@ -12,8 +12,13 @@ public class FindThatMemeSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://findthatmeme.com/api/v1/search";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "findthatmeme";
+
     /// <inheritdoc />
-    public override string Name => "findthatmeme";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "FindThatMeme";

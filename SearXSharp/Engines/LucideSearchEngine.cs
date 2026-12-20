@@ -13,8 +13,13 @@ public class LucideSearchEngine : SearchEngineBase
     private const string _cdnBaseUrl = "https://cdn.jsdelivr.net/npm/lucide-static";
     private const string _tagsUrl = _cdnBaseUrl + "/tags.json";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "lucide";
+
     /// <inheritdoc />
-    public override string Name => "lucide";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Lucide";

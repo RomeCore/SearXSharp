@@ -13,8 +13,13 @@ public class MwmblSearchEngine : SearchEngineBase
 {
     private const string _apiUrl = "https://api.mwmbl.org/api/v1";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "mwmbl";
+
     /// <inheritdoc />
-    public override string Name => "mwmbl";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Mwmbl";

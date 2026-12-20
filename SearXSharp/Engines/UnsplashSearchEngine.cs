@@ -12,8 +12,13 @@ public class UnsplashSearchEngine : SearchEngineBase
 {
     private const string _searchUrl = "https://unsplash.com/napi/search/photos?";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "unsplash";
+
     /// <inheritdoc />
-    public override string Name => "unsplash";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Unsplash";

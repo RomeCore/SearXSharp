@@ -12,8 +12,13 @@ public class OpenClipartSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://openclipart.org";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "openclipart";
+
     /// <inheritdoc />
-    public override string Name => "openclipart";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "OpenClipart";

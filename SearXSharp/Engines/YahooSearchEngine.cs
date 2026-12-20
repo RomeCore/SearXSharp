@@ -110,8 +110,13 @@ public class YahooSearchEngine : SearchEngineBase
     private static string? _ybvCookie;
     private static DateTime _ybvExpiry = DateTime.MinValue;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "yahoo";
+
     /// <inheritdoc />
-    public override string Name => "yahoo";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Yahoo";

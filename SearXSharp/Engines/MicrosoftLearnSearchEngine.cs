@@ -13,8 +13,13 @@ public class MicrosoftLearnSearchEngine : SearchEngineBase
     private const string _searchApi = "https://learn.microsoft.com/api/search";
     private const int _pageSize = 10;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "microsoft_learn";
+
     /// <inheritdoc />
-    public override string Name => "microsoft_learn";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Microsoft Learn";

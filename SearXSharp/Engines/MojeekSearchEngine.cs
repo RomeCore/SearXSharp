@@ -18,8 +18,13 @@ public class MojeekSearchEngine : SearchEngineBase
     private static string? _chllgToken;
     private static DateTime _chllgExpiry = DateTime.MinValue;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "mojeek";
+
     /// <inheritdoc />
-    public override string Name => "mojeek";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Mojeek";

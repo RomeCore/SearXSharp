@@ -17,8 +17,13 @@ public class SemanticScholarSearchEngine : SearchEngineBase
     private static string? _cachedUiVersion;
     private static DateTime _uiVersionExpiry = DateTime.MinValue;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "semanticscholar";
+
     /// <inheritdoc />
-    public override string Name => "semanticscholar";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Semantic Scholar";

@@ -12,8 +12,13 @@ public class GoodreadsSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://www.goodreads.com";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "goodreads";
+
     /// <inheritdoc />
-    public override string Name => "goodreads";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Goodreads";

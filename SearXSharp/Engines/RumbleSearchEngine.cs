@@ -12,8 +12,13 @@ public class RumbleSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://rumble.com/";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "rumble";
+
     /// <inheritdoc />
-    public override string Name => "rumble";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Rumble";

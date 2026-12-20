@@ -13,8 +13,13 @@ public class YandexMusicSearchEngine : SearchEngineBase
     private const string _baseUrl = "https://music.yandex.ru";
     private const string _searchUrl = _baseUrl + "/handlers/music-search.jsx";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "yandex_music";
+
     /// <inheritdoc />
-    public override string Name => "yandex_music";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Yandex Music";

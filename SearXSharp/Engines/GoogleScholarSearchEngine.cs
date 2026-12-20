@@ -14,8 +14,13 @@ public partial class GoogleScholarSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://scholar.google.com";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "googlescholar";
+
     /// <inheritdoc />
-    public override string Name => "googlescholar";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Google Scholar";

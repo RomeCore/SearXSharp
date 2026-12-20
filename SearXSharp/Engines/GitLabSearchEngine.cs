@@ -13,8 +13,13 @@ public class GitLabSearchEngine : SearchEngineBase
     private const string _baseUrl = "https://gitlab.com";
     private const string _apiPath = "api/v4/projects";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "gitlab";
+
     /// <inheritdoc />
-    public override string Name => "gitlab";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "GitLab";

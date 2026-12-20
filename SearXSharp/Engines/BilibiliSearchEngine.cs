@@ -14,8 +14,13 @@ public class BilibiliSearchEngine : SearchEngineBase
     private const string _baseUrl = "https://www.bilibili.com";
     private const string _embedUrl = "https://player.bilibili.com/player.html";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "bilibili";
+
     /// <inheritdoc />
-    public override string Name => "bilibili";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Bilibili";

@@ -12,8 +12,13 @@ public class GoogleImagesSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://www.google.com/search";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "google images";
+
     /// <inheritdoc />
-    public override string Name => "google images";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Google Images";

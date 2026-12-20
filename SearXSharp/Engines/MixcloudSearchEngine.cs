@@ -13,8 +13,13 @@ public class MixcloudSearchEngine : SearchEngineBase
     private const string _searchUrl = "https://api.mixcloud.com/search/";
     private const string _iframePattern = "https://www.mixcloud.com/widget/iframe/?feed={0}";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "mixcloud";
+
     /// <inheritdoc />
-    public override string Name => "mixcloud";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Mixcloud";

@@ -25,8 +25,13 @@ public class BraveSearchEngine : SearchEngineBase
         [SafeSearchLevel.Strict] = "strict",
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "brave";
+
     /// <inheritdoc />
-    public override string Name => "brave";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Brave";

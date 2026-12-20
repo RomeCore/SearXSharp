@@ -13,8 +13,13 @@ public class OllamaSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://ollama.com";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "ollama";
+
     /// <inheritdoc />
-    public override string Name => "ollama";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Ollama";

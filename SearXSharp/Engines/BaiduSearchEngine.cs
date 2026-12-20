@@ -21,8 +21,13 @@ public class BaiduSearchEngine : SearchEngineBase
         [TimeRange.Year] = 31536000,
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "baidu";
+
     /// <inheritdoc />
-    public override string Name => "baidu";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Baidu";

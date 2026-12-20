@@ -13,8 +13,13 @@ public class BandcampSearchEngine : SearchEngineBase
     private const string _baseUrl = "https://bandcamp.com/";
     private const string _iframeSrc = "https://bandcamp.com/EmbeddedPlayer/{0}={1}/size=large/bgcol=000/linkcol=fff/artwork=small";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "bandcamp";
+
     /// <inheritdoc />
-    public override string Name => "bandcamp";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Bandcamp";

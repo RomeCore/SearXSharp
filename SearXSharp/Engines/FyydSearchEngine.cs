@@ -13,8 +13,13 @@ public class FyydSearchEngine : SearchEngineBase
     private const string _baseUrl = "https://api.fyyd.de";
     private const int _pageSize = 10;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "fyyd";
+
     /// <inheritdoc />
-    public override string Name => "fyyd";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Fyyd";

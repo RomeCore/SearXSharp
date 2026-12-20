@@ -13,8 +13,13 @@ public class PixivSearchEngine : SearchEngineBase
     private const string _baseUrl = "https://www.pixiv.net/ajax/search/illustrations";
     private const string _imageProxy = "https://i.pximg.net";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "pixiv";
+
     /// <inheritdoc />
-    public override string Name => "pixiv";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Pixiv";

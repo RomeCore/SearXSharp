@@ -12,8 +12,13 @@ public class WttrSearchEngine : SearchEngineBase
 {
     private const string _url = "https://wttr.in/{query}?format=j1";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "wttr";
+
     /// <inheritdoc />
-    public override string Name => "wttr";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "wttr.in";

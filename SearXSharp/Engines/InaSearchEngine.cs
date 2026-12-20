@@ -14,8 +14,13 @@ public class InaSearchEngine : SearchEngineBase
     private const string _searchUrl = "https://www.ina.fr/ajax/recherche";
     private const int _pageSize = 12;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "ina";
+
     /// <inheritdoc />
-    public override string Name => "ina";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "INA";

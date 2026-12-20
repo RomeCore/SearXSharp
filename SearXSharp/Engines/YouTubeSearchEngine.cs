@@ -27,8 +27,13 @@ public class YouTubeSearchEngine : SearchEngineBase
     private static readonly Regex _ytInitialDataRegex = new(
         @"ytInitialData\s*=\s*({.*?});</script>", RegexOptions.Compiled | RegexOptions.Singleline);
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "youtube";
+
     /// <inheritdoc />
-    public override string Name => "youtube";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "YouTube";

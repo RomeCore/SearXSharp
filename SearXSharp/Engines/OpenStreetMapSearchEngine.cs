@@ -14,8 +14,13 @@ public class OpenStreetMapSearchEngine : SearchEngineBase
     private const string _resultIdUrl = "https://openstreetmap.org/{0}/{1}";
     private const string _resultLatLonUrl = "https://www.openstreetmap.org/?mlat={0}&mlon={1}&zoom=12&layers=M";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "openstreetmap";
+
     /// <inheritdoc />
-    public override string Name => "openstreetmap";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "OpenStreetMap";

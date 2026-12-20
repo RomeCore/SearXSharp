@@ -21,8 +21,13 @@ public class PexelsSearchEngine : SearchEngineBase
     private static readonly Regex _secretKeyRegex = new(
         "\"secret-key\":\\s*\"(.*?)\"", RegexOptions.Compiled);
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "pexels";
+
     /// <inheritdoc />
-    public override string Name => "pexels";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Pexels";

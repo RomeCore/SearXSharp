@@ -12,8 +12,13 @@ public class WikiCommonsSearchEngine : SearchEngineBase
 {
     private const string _apiUrl = "https://commons.wikimedia.org/w/api.php";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "wikicommons";
+
     /// <inheritdoc />
-    public override string Name => "wikicommons";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Wikimedia Commons";

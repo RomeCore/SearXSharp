@@ -17,8 +17,13 @@ public class PubmedSearchEngine : SearchEngineBase
     // XML namespaces for PubMed DTD
     private static readonly XNamespace _ns = "http://www.w3.org/2005/Atom";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "pubmed";
+
     /// <inheritdoc />
-    public override string Name => "pubmed";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "PubMed";

@@ -13,8 +13,13 @@ public class NpmSearchEngine : SearchEngineBase
     private const string _searchApi = "https://api.npms.io/v2/search?";
     private const int _pageSize = 25;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "npm";
+
     /// <inheritdoc />
-    public override string Name => "npm";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "NPM";

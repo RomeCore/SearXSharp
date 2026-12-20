@@ -21,8 +21,13 @@ public class WallhavenSearchEngine : SearchEngineBase
         [SafeSearchLevel.Strict] = "100",
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "wallhaven";
+
     /// <inheritdoc />
-    public override string Name => "wallhaven";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Wallhaven";

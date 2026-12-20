@@ -13,8 +13,13 @@ public class _1337xSearchEngine : SearchEngineBase
     private const string _baseUrl = "https://1337x.to";
     private const string _searchUrl = "https://1337x.to/search/{0}/{1}/";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "1337x";
+
     /// <inheritdoc />
-    public override string Name => "1337x";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "1337x";

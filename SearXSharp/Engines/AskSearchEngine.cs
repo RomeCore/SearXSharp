@@ -13,8 +13,13 @@ public class AskSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://www.ask.com/web";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "ask";
+
     /// <inheritdoc />
-    public override string Name => "ask";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Ask.com";

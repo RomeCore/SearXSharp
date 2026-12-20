@@ -13,8 +13,13 @@ public class CratesSearchEngine : SearchEngineBase
     private const string _searchUrl = "https://crates.io/api/v1/crates";
     private const int _pageSize = 10;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "crates";
+
     /// <inheritdoc />
-    public override string Name => "crates";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Crates.io";

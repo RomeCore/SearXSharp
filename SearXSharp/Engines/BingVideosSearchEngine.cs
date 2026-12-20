@@ -23,8 +23,13 @@ public class BingVideosSearchEngine : SearchEngineBase
         [TimeRange.Year] = "525600",
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "bing_videos";
+
     /// <inheritdoc />
-    public override string Name => "bing_videos";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Bing Videos";

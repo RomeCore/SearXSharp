@@ -13,8 +13,13 @@ public class GoogleVideosSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://www.google.com/search";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "google videos";
+
     /// <inheritdoc />
-    public override string Name => "google videos";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Google Videos";

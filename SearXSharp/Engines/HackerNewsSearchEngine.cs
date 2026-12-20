@@ -12,8 +12,13 @@ public class HackerNewsSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://hn.algolia.com/api/v1";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "hackernews";
+
     /// <inheritdoc />
-    public override string Name => "hackernews";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Hacker News";

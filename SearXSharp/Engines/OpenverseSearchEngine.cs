@@ -13,8 +13,13 @@ public class OpenverseSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://api.openverse.org/v1/images/";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "openverse";
+
     /// <inheritdoc />
-    public override string Name => "openverse";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Openverse";

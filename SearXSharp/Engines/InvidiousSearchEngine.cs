@@ -26,8 +26,13 @@ public class InvidiousSearchEngine : SearchEngineBase
     /// </summary>
     public string BaseUrl { get; set; } = _defaultBaseUrl;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "invidious";
+
     /// <inheritdoc />
-    public override string Name => "invidious";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Invidious";

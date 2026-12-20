@@ -13,8 +13,13 @@ public class MetaCPANSearchEngine : SearchEngineBase
     private const string _searchUrl = "https://fastapi.metacpan.org/v1/file/_search";
     private const int _resultsPerPage = 20;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "metacpan";
+
     /// <inheritdoc />
-    public override string Name => "metacpan";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "MetaCPAN";

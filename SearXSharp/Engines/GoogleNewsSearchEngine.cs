@@ -12,8 +12,13 @@ public class GoogleNewsSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://news.google.com/search";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "google news";
+
     /// <inheritdoc />
-    public override string Name => "google news";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Google News";

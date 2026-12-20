@@ -41,8 +41,13 @@ public class GoogleSearchEngine : SearchEngineBase
         [TimeRange.Year] = "qdr:y",
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "google";
+
     /// <inheritdoc />
-    public override string Name => "google";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Google";

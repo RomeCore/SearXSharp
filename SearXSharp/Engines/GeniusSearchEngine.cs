@@ -13,8 +13,13 @@ public class GeniusSearchEngine : SearchEngineBase
     private const string _searchUrl = "https://genius.com/api/search/multi?{0}&page={1}&per_page=5";
     private const string _musicPlayer = "https://genius.com{0}/apple_music_player";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "genius";
+
     /// <inheritdoc />
-    public override string Name => "genius";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Genius";

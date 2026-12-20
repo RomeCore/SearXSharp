@@ -16,8 +16,13 @@ public partial class AlpineLinuxSearchEngine : SearchEngineBase
 
     private static readonly Regex _archRegex = ArchRegex();
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "alpinelinux";
+
     /// <inheritdoc />
-    public override string Name => "alpinelinux";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Alpine Linux";

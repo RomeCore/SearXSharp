@@ -23,8 +23,13 @@ public class OdyseeSearchEngine : SearchEngineBase
         [TimeRange.Year] = "thisyear",
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "odysee";
+
     /// <inheritdoc />
-    public override string Name => "odysee";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Odysee";

@@ -13,8 +13,13 @@ public class StackExchangeSearchEngine : SearchEngineBase
     private const string _searchApi = "https://api.stackexchange.com/2.3/search/advanced?";
     private const string _apiSite = "stackoverflow";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "stackoverflow";
+
     /// <inheritdoc />
-    public override string Name => "stackoverflow";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Stack Overflow";

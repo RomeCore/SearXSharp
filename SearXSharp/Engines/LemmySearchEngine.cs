@@ -13,8 +13,13 @@ public class LemmySearchEngine : SearchEngineBase
     private const string _baseUrl = "https://lemmy.ml";
     private const string _searchUrl = _baseUrl + "/api/v3/search";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "lemmy";
+
     /// <inheritdoc />
-    public override string Name => "lemmy";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Lemmy";

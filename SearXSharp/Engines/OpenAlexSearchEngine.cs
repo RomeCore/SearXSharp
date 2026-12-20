@@ -13,8 +13,13 @@ public class OpenAlexSearchEngine : SearchEngineBase
 {
     private const string _searchUrl = "https://api.openalex.org/works";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "openalex";
+
     /// <inheritdoc />
-    public override string Name => "openalex";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "OpenAlex";

@@ -14,8 +14,13 @@ public class DockerHubSearchEngine : SearchEngineBase
     private const string _searchApi = "https://hub.docker.com/api/search/v3/catalog/search";
     private const int _pageSize = 10;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "dockerhub";
+
     /// <inheritdoc />
-    public override string Name => "dockerhub";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Docker Hub";

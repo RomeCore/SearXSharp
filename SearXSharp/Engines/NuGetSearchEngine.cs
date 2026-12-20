@@ -12,8 +12,13 @@ public class NuGetSearchEngine : SearchEngineBase
     private const string _searchUrl = "https://azuresearch-usnc.nuget.org/query";
     private const string _baseUrl = "https://www.nuget.org/packages";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "nuget";
+
     /// <inheritdoc />
-    public override string Name => "nuget";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "NuGet";

@@ -11,8 +11,13 @@ public class IlPostSearchEngine : SearchEngineBase
 {
     private const string _searchApi = "https://api.ilpost.org/search/api/site_search/";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "il_post";
+
     /// <inheritdoc />
-    public override string Name => "il_post";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Il Post";

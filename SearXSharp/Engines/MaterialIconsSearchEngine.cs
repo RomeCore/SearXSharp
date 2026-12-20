@@ -15,8 +15,13 @@ public partial class MaterialIconsSearchEngine : SearchEngineBase
     private const string _resultUrl = "https://fonts.google.com/icons?icon.query={query}&selected=Material+Symbols+Outlined:{icon_name}:FILL@0{fill};wght@400;GRAD@0;opsz@24";
     private const string _imgSrcUrl = "https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsoutlined/{icon_name}/{svg_type}/24px.svg";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "material_icons";
+
     /// <inheritdoc />
-    public override string Name => "material_icons";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Material Icons";

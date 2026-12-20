@@ -33,8 +33,13 @@ public partial class PirateBaySearchEngine : SearchEngineBase
         [SearchCategory.Videos] = "200",
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "piratebay";
+
     /// <inheritdoc />
-    public override string Name => "piratebay";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "The Pirate Bay";

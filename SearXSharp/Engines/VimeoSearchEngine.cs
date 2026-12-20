@@ -14,8 +14,13 @@ public class VimeoSearchEngine : SearchEngineBase
     private const string _baseUrl = "https://vimeo.com";
     private const string _searchUrl = "https://vimeo.com/search/page:{0}?q={1}";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "vimeo";
+
     /// <inheritdoc />
-    public override string Name => "vimeo";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Vimeo";

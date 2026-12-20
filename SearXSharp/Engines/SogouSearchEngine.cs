@@ -24,8 +24,13 @@ public partial class SogouSearchEngine : SearchEngineBase
     [GeneratedRegex(@"(\d{4}-\d{1,2}-\d{1,2})")]
     private static partial Regex DateRegex();
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "sogou";
+
     /// <inheritdoc />
-    public override string Name => "sogou";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Sogou";

@@ -20,8 +20,13 @@ public class ReutersSearchEngine : SearchEngineBase
         [TimeRange.Year] = 365,
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "reuters";
+
     /// <inheritdoc />
-    public override string Name => "reuters";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Reuters";

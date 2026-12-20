@@ -14,8 +14,13 @@ public class QwantSearchEngine : SearchEngineBase
     private const string _apiUrl = "https://api.qwant.com/v3/search/";
     private const string _webLiteUrl = "https://lite.qwant.com/";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "qwant";
+
     /// <inheritdoc />
-    public override string Name => "qwant";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Qwant";

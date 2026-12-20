@@ -13,8 +13,13 @@ public class FrinkiacSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://frinkiac.com/";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "frinkiac";
+
     /// <inheritdoc />
-    public override string Name => "frinkiac";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Frinkiac";

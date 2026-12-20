@@ -14,8 +14,13 @@ public class OpenLibrarySearchEngine : SearchEngineBase
     private const string _searchApi = "https://openlibrary.org/search.json";
     private const int _resultsPerPage = 10;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "openlibrary";
+
     /// <inheritdoc />
-    public override string Name => "openlibrary";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Open Library";

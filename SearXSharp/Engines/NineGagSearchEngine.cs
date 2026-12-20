@@ -13,8 +13,13 @@ public class NineGagSearchEngine : SearchEngineBase
     private const string _searchUrl = "https://9gag.com/v1/search-posts";
     private const int _pageSize = 10;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "9gag";
+
     /// <inheritdoc />
-    public override string Name => "9gag";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "9GAG";

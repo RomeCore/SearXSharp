@@ -27,8 +27,13 @@ public partial class StartpageSearchEngine : SearchEngineBase
     [GeneratedRegex(@"React\.createElement\(UIStartpage\.AppSerp(\w+),\s*\{", RegexOptions.Compiled)]
     private static partial Regex AppSerpRegex();
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "startpage";
+
     /// <inheritdoc />
-    public override string Name => "startpage";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Startpage";

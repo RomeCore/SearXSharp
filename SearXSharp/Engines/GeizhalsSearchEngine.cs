@@ -13,8 +13,13 @@ public partial class GeizhalsSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://geizhals.de";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "geizhals";
+
     /// <inheritdoc />
-    public override string Name => "geizhals";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Geizhals";

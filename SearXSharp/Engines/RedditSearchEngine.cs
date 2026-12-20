@@ -12,8 +12,13 @@ public class RedditSearchEngine : SearchEngineBase
 {
     private const string _searchUrl = "https://www.reddit.com/search.json";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "reddit";
+
     /// <inheritdoc />
-    public override string Name => "reddit";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Reddit";

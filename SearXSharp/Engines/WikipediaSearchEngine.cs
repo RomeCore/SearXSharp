@@ -23,8 +23,13 @@ public class WikipediaSearchEngine : SearchEngineBase
         "zh", "zh-cn", "zh-tw", "zh-hk", "zh-sg", "zh-mo",
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "wikipedia";
+
     /// <inheritdoc />
-    public override string Name => "wikipedia";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Wikipedia";

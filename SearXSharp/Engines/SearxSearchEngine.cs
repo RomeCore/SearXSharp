@@ -20,8 +20,13 @@ public class SearxSearchEngine : SearchEngineBase
 
     private static int _instanceIndex = 0;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "searxng";
+
     /// <inheritdoc />
-    public override string Name => "searxng";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "SearXNG";

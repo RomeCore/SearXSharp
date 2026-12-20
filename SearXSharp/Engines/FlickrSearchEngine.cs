@@ -14,8 +14,13 @@ public class FlickrSearchEngine : SearchEngineBase
     private const string _searchUrl = "https://www.flickr.com/search";
     private const string _photoUrl = "https://www.flickr.com/photos/{0}/{1}";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "flickr";
+
     /// <inheritdoc />
-    public override string Name => "flickr";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Flickr";

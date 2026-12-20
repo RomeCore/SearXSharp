@@ -25,8 +25,13 @@ public partial class ArtStationSearchEngine : SearchEngineBase
     [GeneratedRegex(@"/\d{6,}/")]
     private static partial Regex SizeRegex();
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "artstation";
+
     /// <inheritdoc />
-    public override string Name => "artstation";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "ArtStation";

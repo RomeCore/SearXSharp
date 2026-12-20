@@ -12,8 +12,13 @@ public class AppleAppStoreSearchEngine : SearchEngineBase
 {
     private const string _searchUrl = "https://itunes.apple.com/search";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "apple_app_store";
+
     /// <inheritdoc />
-    public override string Name => "apple_app_store";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Apple App Store";

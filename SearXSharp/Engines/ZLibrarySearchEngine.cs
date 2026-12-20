@@ -12,8 +12,13 @@ public class ZLibrarySearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://zlibrary-global.se";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "zlibrary";
+
     /// <inheritdoc />
-    public override string Name => "zlibrary";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Z-Library";

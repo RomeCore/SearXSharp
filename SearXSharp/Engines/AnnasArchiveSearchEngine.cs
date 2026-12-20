@@ -13,8 +13,13 @@ public class AnnasArchiveSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://annas-archive.org";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "annasarchive";
+
     /// <inheritdoc />
-    public override string Name => "annasarchive";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Anna's Archive";

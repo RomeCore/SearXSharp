@@ -12,8 +12,13 @@ public class BingNewsSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://www.bing.com/news/infinitescrollajax";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "bing news";
+
     /// <inheritdoc />
-    public override string Name => "bing news";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Bing News";

@@ -27,8 +27,13 @@ public class WolframAlphaSearchEngine : SearchEngineBase
     private string? _cachedToken;
     private DateTime? _tokenExpiry;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "wolframalpha";
+
     /// <inheritdoc />
-    public override string Name => "wolframalpha";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Wolfram|Alpha";

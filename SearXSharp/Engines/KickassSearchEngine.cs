@@ -12,8 +12,13 @@ public class KickassSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://kickasstorrents.to";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "kickass";
+
     /// <inheritdoc />
-    public override string Name => "kickass";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Kickass Torrents";

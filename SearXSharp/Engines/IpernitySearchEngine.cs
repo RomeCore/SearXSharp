@@ -14,8 +14,13 @@ public partial class IpernitySearchEngine : SearchEngineBase
     private const string _baseUrl = "https://www.ipernity.com";
     private const int _pageSize = 10;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "ipernity";
+
     /// <inheritdoc />
-    public override string Name => "ipernity";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Ipernity";

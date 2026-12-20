@@ -12,8 +12,13 @@ public class GitHubSearchEngine : SearchEngineBase
 {
     private const string _searchUrl = "https://api.github.com/search/repositories?sort=stars&order=desc&q=";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "github";
+
     /// <inheritdoc />
-    public override string Name => "github";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "GitHub";

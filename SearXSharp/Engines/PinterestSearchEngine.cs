@@ -12,8 +12,13 @@ public class PinterestSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://www.pinterest.com";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "pinterest";
+
     /// <inheritdoc />
-    public override string Name => "pinterest";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Pinterest";

@@ -21,8 +21,13 @@ public class NiconicoSearchEngine : SearchEngineBase
         [TimeRange.Year] = 365,
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "niconico";
+
     /// <inheritdoc />
-    public override string Name => "niconico";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Niconico";

@@ -12,8 +12,13 @@ public class PixabaySearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://pixabay.com";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "pixabay";
+
     /// <inheritdoc />
-    public override string Name => "pixabay";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Pixabay";

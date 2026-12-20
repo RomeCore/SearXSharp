@@ -19,8 +19,13 @@ public class ArxivSearchEngine : SearchEngineBase
     private static readonly XNamespace _atomNs = "http://www.w3.org/2005/Atom";
     private static readonly XNamespace _arxivNs = "http://arxiv.org/schemas/atom";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "arxiv";
+
     /// <inheritdoc />
-    public override string Name => "arxiv";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "arXiv";

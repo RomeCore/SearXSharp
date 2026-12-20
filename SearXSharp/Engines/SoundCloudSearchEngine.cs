@@ -21,8 +21,13 @@ public partial class SoundCloudSearchEngine : SearchEngineBase
     [GeneratedRegex(@"client_id:""([^""]*)""", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
     private static partial Regex ClientIdRegex();
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "soundcloud";
+
     /// <inheritdoc />
-    public override string Name => "soundcloud";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "SoundCloud";

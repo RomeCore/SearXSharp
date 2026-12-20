@@ -12,8 +12,13 @@ public class HexSearchEngine : SearchEngineBase
     private const string _searchUrl = "https://hex.pm/api/packages";
     private const int _pageSize = 10;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "hex";
+
     /// <inheritdoc />
-    public override string Name => "hex";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Hex.pm";

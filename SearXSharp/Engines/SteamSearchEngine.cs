@@ -13,8 +13,13 @@ public class SteamSearchEngine : SearchEngineBase
     private const string _baseUrl = "https://store.steampowered.com";
     private const string _searchApi = "https://store.steampowered.com/api/storesearch";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "steam";
+
     /// <inheritdoc />
-    public override string Name => "steam";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Steam";

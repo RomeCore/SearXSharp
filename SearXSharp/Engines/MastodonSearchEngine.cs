@@ -18,8 +18,13 @@ public class MastodonSearchEngine : SearchEngineBase
     /// </summary>
     public string MastodonType { get; set; } = "accounts";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "mastodon";
+
     /// <inheritdoc />
-    public override string Name => "mastodon";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Mastodon";

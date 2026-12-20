@@ -15,8 +15,13 @@ public class SpotifySearchEngine : SearchEngineBase
     private const string _apiUrl = "https://api.spotify.com/v1/search";
     private const string _baseUrl = "https://open.spotify.com";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "spotify";
+
     /// <inheritdoc />
-    public override string Name => "spotify";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Spotify";

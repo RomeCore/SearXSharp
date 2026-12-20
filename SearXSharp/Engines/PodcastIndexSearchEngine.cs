@@ -12,8 +12,13 @@ public class PodcastIndexSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://podcastindex.org";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "podcastindex";
+
     /// <inheritdoc />
-    public override string Name => "podcastindex";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Podcast Index";

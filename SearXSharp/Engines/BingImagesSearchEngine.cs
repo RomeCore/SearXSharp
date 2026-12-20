@@ -13,8 +13,13 @@ public class BingImagesSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://www.bing.com/images/async";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "bing images";
+
     /// <inheritdoc />
-    public override string Name => "bing images";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Bing Images";

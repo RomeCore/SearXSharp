@@ -12,8 +12,13 @@ public class DeviantArtSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://www.deviantart.com";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "deviantart";
+
     /// <inheritdoc />
-    public override string Name => "deviantart";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "DeviantArt";

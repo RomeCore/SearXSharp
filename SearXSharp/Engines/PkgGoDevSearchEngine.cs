@@ -14,8 +14,13 @@ public partial class PkgGoDevSearchEngine : SearchEngineBase
     private const string _baseUrl = "https://pkg.go.dev";
     private const int _maxResults = 50;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "pkg_go_dev";
+
     /// <inheritdoc />
-    public override string Name => "pkg_go_dev";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "pkg.go.dev";

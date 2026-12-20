@@ -22,8 +22,13 @@ public class ImdbSearchEngine : SearchEngineBase
         ["ep"] = "episode",
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "imdb";
+
     /// <inheritdoc />
-    public override string Name => "imdb";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "IMDb";

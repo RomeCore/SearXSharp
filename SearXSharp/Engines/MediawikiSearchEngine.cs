@@ -17,8 +17,13 @@ public class MediawikiSearchEngine : SearchEngineBase
     /// </summary>
     public string BaseUrl { get; set; } = "https://{language}.wikipedia.org/";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "mediawiki";
+
     /// <inheritdoc />
-    public override string Name => "mediawiki";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "MediaWiki";

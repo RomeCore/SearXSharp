@@ -11,8 +11,13 @@ namespace SearXSharp.Engines;
 /// </summary>
 public partial class WordnikSearchEngine : SearchEngineBase
 {
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "wordnik";
+
     /// <inheritdoc />
-    public override string Name => "wordnik";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Wordnik";

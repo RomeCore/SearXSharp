@@ -43,8 +43,13 @@ public class DuckDuckGoSearchEngine : SearchEngineBase
         ["tr"] = "tr-tr",
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "duckduckgo";
+
     /// <inheritdoc />
-    public override string Name => "duckduckgo";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "DuckDuckGo";

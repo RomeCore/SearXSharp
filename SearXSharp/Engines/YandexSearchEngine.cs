@@ -17,8 +17,13 @@ public class YandexSearchEngine : SearchEngineBase
 
     private static readonly string[] _supportedLangs = { "ru", "en", "be", "fr", "de", "id", "kk", "tt", "tr", "uk" };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "yandex";
+
     /// <inheritdoc />
-    public override string Name => "yandex";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Yandex";

@@ -20,8 +20,13 @@ public class ImgurSearchEngine : SearchEngineBase
         [TimeRange.Year] = "year",
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "imgur";
+
     /// <inheritdoc />
-    public override string Name => "imgur";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Imgur";

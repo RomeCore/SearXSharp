@@ -13,8 +13,13 @@ public class PypiSearchEngine : SearchEngineBase
     private const string _baseUrl = "https://pypi.org";
     private const string _searchUrl = "https://pypi.org/search/?";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "pypi";
+
     /// <inheritdoc />
-    public override string Name => "pypi";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "PyPI";

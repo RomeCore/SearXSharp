@@ -23,8 +23,13 @@ public class DiscourseSearchEngine : SearchEngineBase
         [TimeRange.Year] = 365,
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "discourse";
+
     /// <inheritdoc />
-    public override string Name => "discourse";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Discourse";

@@ -24,8 +24,13 @@ public class PipedSearchEngine : SearchEngineBase
     /// </summary>
     public string FrontendUrl { get; set; } = _defaultFrontend;
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "piped";
+
     /// <inheritdoc />
-    public override string Name => "piped";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Piped";

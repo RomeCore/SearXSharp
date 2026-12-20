@@ -12,8 +12,13 @@ public class SourceHutSearchEngine : SearchEngineBase
 {
     private const string _baseUrl = "https://sr.ht/projects";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "sourcehut";
+
     /// <inheritdoc />
-    public override string Name => "sourcehut";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "SourceHut";

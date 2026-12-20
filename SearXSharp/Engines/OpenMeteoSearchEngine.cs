@@ -45,8 +45,13 @@ public class OpenMeteoSearchEngine : SearchEngineBase
         [99] = "Heavy snow and thunder",
     };
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "openmeteo";
+
     /// <inheritdoc />
-    public override string Name => "openmeteo";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Open-Meteo";

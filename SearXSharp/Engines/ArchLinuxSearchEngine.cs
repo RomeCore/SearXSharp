@@ -13,8 +13,13 @@ public class ArchLinuxSearchEngine : SearchEngineBase
     private const string _baseUrl = "https://wiki.archlinux.org";
     private const string _searchUrl = "https://wiki.archlinux.org/index.php";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "archlinux";
+
     /// <inheritdoc />
-    public override string Name => "archlinux";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Arch Linux Wiki";

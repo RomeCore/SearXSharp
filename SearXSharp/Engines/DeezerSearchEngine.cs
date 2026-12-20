@@ -13,8 +13,13 @@ public class DeezerSearchEngine : SearchEngineBase
     private const string _searchUrl = "https://api.deezer.com/search?q={query}&index={offset}";
     private const string _iframeSrc = "https://www.deezer.com/plugins/player?type=tracks&id={audioid}";
 
+    /// <summary>
+    /// The name that identifies the engine in the token registry and in search queries.
+    /// </summary>
+    public const string EngineName = "deezer";
+
     /// <inheritdoc />
-    public override string Name => "deezer";
+    public override string Name => EngineName;
 
     /// <inheritdoc />
     public override string DisplayName => "Deezer";
