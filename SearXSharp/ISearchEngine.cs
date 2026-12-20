@@ -13,10 +13,16 @@ public interface ISearchEngine
     /// </summary>
     string Name { get; }
 
-    /// <summary>
-    /// Gets the human-readable display name for this engine.
-    /// </summary>
-    string DisplayName { get; }
+	/// <summary>
+	/// Gets or sets the weight of this engine, which determines its priority in search results.
+	/// Default value is 1.0.
+	/// </summary>
+	double Weight { get; set; }
+
+	/// <summary>
+	/// Gets the human-readable display name for this engine.
+	/// </summary>
+	string DisplayName { get; }
 
     /// <summary>
     /// Gets the list of categories this engine supports.

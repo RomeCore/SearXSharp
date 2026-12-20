@@ -19,7 +19,7 @@ public abstract class SearchEngineBase : ISearchEngine, IDisposable
     /// <summary>
     /// The logger instance for this engine.
     /// </summary>
-    protected readonly ILogger _logger;
+    protected ILogger _logger;
 
     /// <summary>
     /// Random number generator for user-agent selection.
@@ -71,13 +71,16 @@ public abstract class SearchEngineBase : ISearchEngine, IDisposable
         _logger = logger;
     }
 
+    /// <inheritdoc />
+    public double Weight { get; set; } = 1.0;
+
     /// <summary>
     /// Gets or sets the logger for this engine.
     /// </summary>
     public ILogger Logger
     {
         get => _logger;
-        init => _logger = value ?? EmptyLogger.Instance;
+        set => _logger = value ?? EmptyLogger.Instance;
     }
 
     // ——— Abstract members ———

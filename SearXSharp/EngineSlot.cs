@@ -9,6 +9,7 @@ namespace SearXSharp;
 internal sealed class EngineSlot
 {
     private readonly object _gate = new();
+    private readonly double _ownWeight;
     private int _continuousErrors;
     private long _suspendUntil;
     private string _suspendReason = string.Empty;
@@ -19,7 +20,7 @@ internal sealed class EngineSlot
     public EngineSlot(ISearchEngine engine, double weight)
     {
         Engine = engine;
-        Weight = weight;
+        _ownWeight = weight;
     }
 
     /// <summary>
@@ -29,8 +30,9 @@ internal sealed class EngineSlot
 
     /// <summary>
     /// The ranking weight of the engine's results; higher means more relevant.
+    /// This is input weight combined with the engine's own weight.
     /// </summary>
-    public double Weight { get; }
+    public double Weight => _ownWeight * Engine.Weight;
 
     /// <summary>
     /// The name of the engine, used as the registry key.
