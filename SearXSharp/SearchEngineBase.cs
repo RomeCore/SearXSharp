@@ -91,8 +91,11 @@ public abstract class SearchEngineBase : ISearchEngine, IDisposable
     /// <inheritdoc />
     public abstract string DisplayName { get; }
 
-    /// <inheritdoc />
-    public abstract IReadOnlyList<SearchCategory> SupportedCategories { get; }
+	/// <inheritdoc />
+	public virtual bool IsApiKeysProvided => true;
+
+	/// <inheritdoc />
+	public abstract IReadOnlyList<SearchCategory> SupportedCategories { get; }
 
     /// <inheritdoc />
     public abstract bool SupportsPaging { get; }

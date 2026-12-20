@@ -13,16 +13,21 @@ public interface ISearchEngine
     /// </summary>
     string Name { get; }
 
-	/// <summary>
-	/// Gets or sets the weight of this engine, which determines its priority in search results.
-	/// Default value is 1.0.
-	/// </summary>
-	double Weight { get; set; }
+    /// <summary>
+    /// Gets the human-readable display name for this engine.
+    /// </summary>
+    string DisplayName { get; }
 
-	/// <summary>
-	/// Gets the human-readable display name for this engine.
-	/// </summary>
-	string DisplayName { get; }
+    /// <summary>
+    /// Gets a value whether all required API keys are provided currently, at the call time.
+    /// </summary>
+    bool IsApiKeysProvided { get; }
+
+    /// <summary>
+    /// Gets or sets the weight of this engine, which determines its priority in search results.
+    /// Default value is 1.0.
+    /// </summary>
+    double Weight { get; set; }
 
     /// <summary>
     /// Gets the list of categories this engine supports.

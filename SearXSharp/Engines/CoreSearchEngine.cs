@@ -26,6 +26,10 @@ public class CoreSearchEngine : SearchEngineBase
     public override string DisplayName => "CORE";
 
     /// <inheritdoc />
+    public override bool IsApiKeysProvided
+        => !string.IsNullOrWhiteSpace(_tokenAccessor.GetToken());
+
+    /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
         = new[] { SearchCategory.Science };
 

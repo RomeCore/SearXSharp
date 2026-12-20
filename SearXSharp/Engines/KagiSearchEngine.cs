@@ -33,6 +33,10 @@ public class KagiSearchEngine : SearchEngineBase
     public override string DisplayName => "Kagi";
 
     /// <inheritdoc />
+    public override bool IsApiKeysProvided
+        => !string.IsNullOrWhiteSpace(_tokenAccessor.GetToken());
+
+    /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
         = new[] { SearchCategory.Web };
 

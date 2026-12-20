@@ -49,6 +49,11 @@ public class YandexApiSearchEngine : SearchEngineBase
     public override string DisplayName => "Yandex Search API";
 
     /// <inheritdoc />
+    public override bool IsApiKeysProvided
+        => !string.IsNullOrWhiteSpace(_tokens.GetAccessorFor(EngineName).GetToken())
+        && !string.IsNullOrWhiteSpace(_tokens.GetAccessorFor(FolderIdKey).GetToken());
+
+    /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
         = new[] { SearchCategory.Web };
 

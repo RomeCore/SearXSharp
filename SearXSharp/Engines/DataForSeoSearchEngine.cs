@@ -38,6 +38,11 @@ public class DataForSeoSearchEngine : SearchEngineBase
     public override string DisplayName => "DataForSEO";
 
     /// <inheritdoc />
+    public override bool IsApiKeysProvided
+        => !string.IsNullOrWhiteSpace(_tokens.GetAccessorFor(EngineName).GetToken())
+        && !string.IsNullOrWhiteSpace(_tokens.GetAccessorFor(PasswordKey).GetToken());
+
+    /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
         = new[] { SearchCategory.Web };
 

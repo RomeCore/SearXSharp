@@ -273,6 +273,11 @@ public class SearchEngineManager
             {
                 continue;
             }
+            if (!engine.IsApiKeysProvided)
+            {
+                _logger.Debug("Engine {Engine} skipped: API keys are not configured.", engine.Name);
+                continue;
+            }
             if (!allCategories && !SupportsAnyCategory(engine, categories))
             {
                 continue;

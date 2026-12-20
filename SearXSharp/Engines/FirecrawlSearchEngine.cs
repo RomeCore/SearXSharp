@@ -33,6 +33,10 @@ public class FirecrawlSearchEngine : SearchEngineBase
     public override string DisplayName => "Firecrawl";
 
     /// <inheritdoc />
+    public override bool IsApiKeysProvided
+        => !string.IsNullOrWhiteSpace(_tokenAccessor.GetToken());
+
+    /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
         = new[] { SearchCategory.Web, SearchCategory.News, SearchCategory.Images };
 

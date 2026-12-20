@@ -33,6 +33,10 @@ public class SerperSearchEngine : SearchEngineBase
     public override string DisplayName => "Serper";
 
     /// <inheritdoc />
+    public override bool IsApiKeysProvided
+        => !string.IsNullOrWhiteSpace(_tokenAccessor.GetToken());
+
+    /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
         = new[] { SearchCategory.Web };
 

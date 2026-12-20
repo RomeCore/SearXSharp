@@ -39,6 +39,11 @@ public class GoogleCseSearchEngine : SearchEngineBase
     public override string DisplayName => "Google API";
 
     /// <inheritdoc />
+    public override bool IsApiKeysProvided
+        => !string.IsNullOrWhiteSpace(_tokens.GetAccessorFor(EngineName).GetToken())
+        && !string.IsNullOrWhiteSpace(_tokens.GetAccessorFor(CxKey).GetToken());
+
+    /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
         = new[] { SearchCategory.Web };
 

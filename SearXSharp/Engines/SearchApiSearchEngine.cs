@@ -40,6 +40,10 @@ public class SearchApiSearchEngine : SearchEngineBase
     public override string DisplayName => "SearchApi.io";
 
     /// <inheritdoc />
+    public override bool IsApiKeysProvided
+        => !string.IsNullOrWhiteSpace(_tokenAccessor.GetToken());
+
+    /// <inheritdoc />
     public override IReadOnlyList<SearchCategory> SupportedCategories { get; }
         = new[] { SearchCategory.Web };
 
