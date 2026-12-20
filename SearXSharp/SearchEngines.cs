@@ -102,6 +102,12 @@ public static class SearchEngines
         => logger is null ? new QwantSearchEngine() : new QwantSearchEngine(logger);
     public static ISearchEngine Searx(ILogger? logger = null)
         => logger is null ? new SearxSearchEngine() : new SearxSearchEngine(logger);
+    public static ISearchEngine Searx(ITokenAccessor? targetUrl, ILogger? logger = null)
+        => new SearxSearchEngine(targetUrl, logger);
+    public static ISearchEngine SearxScrap(ILogger? logger = null)
+        => logger is null ? new SearxScrapSearchEngine() : new SearxScrapSearchEngine(logger);
+    public static ISearchEngine SearxScrap(ITokenAccessor? targetUrl, ILogger? logger = null)
+        => new SearxScrapSearchEngine(targetUrl, logger);
     public static ISearchEngine Seznam(ILogger? logger = null)
         => logger is null ? new SeznamSearchEngine() : new SeznamSearchEngine(logger);
     public static ISearchEngine Sogou(ILogger? logger = null)
@@ -435,6 +441,7 @@ public static class SearchEngines
         yield return OpenMeteo(logger);
         yield return Qwant(logger);
         yield return Searx(logger);
+        yield return SearxScrap(logger);
         yield return Seznam(logger);
         yield return Sogou(logger);
         yield return Startpage(logger);

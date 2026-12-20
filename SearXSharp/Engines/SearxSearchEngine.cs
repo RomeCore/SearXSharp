@@ -20,6 +20,8 @@ public class SearxSearchEngine : SearchEngineBase
 
     private static int _instanceIndex = 0;
 
+    private readonly ITokenAccessor? _targetAccessor;
+
     /// <summary>
     /// The name that identifies the engine in the token registry and in search queries.
     /// </summary>
@@ -55,6 +57,16 @@ public class SearxSearchEngine : SearchEngineBase
     public SearxSearchEngine() : base() { }
     public SearxSearchEngine(ILogger logger) : base(logger) { }
 
+    /// <summary>
+    /// Initializes a new instance of the SearXNG engine that queries the URL returned by the given accessor.
+    /// </summary>
+    /// <param name="targetUrl">The accessor providing the SearXNG search endpoint URL; a null token falls back to <see cref="InstanceUrls"/>.</param>
+    /// <param name="logger">The logger instance for this engine.</param>
+    public SearxSearchEngine(ITokenAccessor? targetUrl, ILogger? logger = null) : base(logger ?? EmptyLogger.Instance)
+    {
+        _targetAccessor = targetUrl;
+    }
+
     /// <inheritdoc />
     public override async Task<SearchResultList> SearchAsync(SearchQuery query, CancellationToken ct = default)
     {
@@ -64,11 +76,20 @@ public class SearxSearchEngine : SearchEngineBase
 
         try
         {
-            if (InstanceUrls.Count == 0)
-                return CreateErrorResult("no_instances");
+            var targetUrl = _targetAccessor?.GetToken();
+            string instanceUrl;
+            if (!string.IsNullOrWhiteSpace(targetUrl))
+            {
+                instanceUrl = targetUrl.Trim();
+            }
+            else
+            {
+                if (InstanceUrls.Count == 0)
+                    return CreateErrorResult("no_instances");
 
-            var instanceUrl = InstanceUrls[_instanceIndex % InstanceUrls.Count];
-            Interlocked.Increment(ref _instanceIndex);
+                instanceUrl = InstanceUrls[_instanceIndex % InstanceUrls.Count];
+                Interlocked.Increment(ref _instanceIndex);
+            }
 
             var formData = new Dictionary<string, string>
             {
@@ -90,7 +111,9 @@ public class SearxSearchEngine : SearchEngineBase
                 };
             }
 
-            formData["category"] = query.Category switch
+            formData["safesearch"] = ((int)query.SafeSearch).ToString();
+
+            formData["categories"] = query.Category switch
             {
                 SearchCategory.All => "general",
                 SearchCategory.Web => "general",
