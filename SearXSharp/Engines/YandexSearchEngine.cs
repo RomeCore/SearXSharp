@@ -168,6 +168,11 @@ public class YandexSearchEngine : SearchEngineBase
                 if (link == null) continue;
 
                 var url = link.GetAttribute("href") ?? "";
+
+                // Yandex injects a placeholder answer item with a fake link; it is not a search result.
+                if (url.Contains("genanswer", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
                 var titleSpan = item.QuerySelector("h3[class*='b-serp-item__title'] a span");
                 var title = titleSpan?.TextContent?.Trim()
                     ?? item.QuerySelector("h3[class*='b-serp-item__title']")?.TextContent?.Trim() ?? "";
