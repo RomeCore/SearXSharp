@@ -24,6 +24,11 @@ public interface ISearchEngine
     bool IsApiKeysProvided { get; }
 
     /// <summary>
+    /// Whether this engine is enabled and used to search.
+    /// </summary>
+    bool Enabled { get; set; }
+
+    /// <summary>
     /// Gets or sets the weight of this engine, which determines its priority in search results.
     /// Default value is 1.0.
     /// </summary>

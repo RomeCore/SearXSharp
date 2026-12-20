@@ -269,6 +269,10 @@ public class SearchEngineManager
         foreach (var slot in slots)
         {
             var engine = slot.Engine;
+            if (!engine.Enabled)
+            {
+                continue;
+            }
             if (names is not null && !names.Contains(engine.Name))
             {
                 continue;

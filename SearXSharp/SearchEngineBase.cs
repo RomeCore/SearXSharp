@@ -71,8 +71,11 @@ public abstract class SearchEngineBase : ISearchEngine, IDisposable
         _logger = logger;
     }
 
-    /// <inheritdoc />
-    public double Weight { get; set; } = 1.0;
+	/// <inheritdoc />
+	public bool Enabled { get; set; } = true;
+
+	/// <inheritdoc />
+	public double Weight { get; set; } = 1.0;
 
     /// <summary>
     /// Gets or sets the logger for this engine.
